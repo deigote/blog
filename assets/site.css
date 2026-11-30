@@ -90,3 +90,7 @@ button {border:1px solid #ccd1d5;padding:7px 10px;background:#f5f6f7;color:#334;
 .skip-link:focus {display:block;padding:10px;background:white}
 @media(max-width:768px){.wide{margin-top:16px}#content{display:block}#main{border:0}#sidebar{border-top:1px solid #eee;padding:25px}#navbar{gap:15px;margin:10px 20px}#logo{margin-left:20px}.post .title,.post .title a{font-size:24px}#secondnav{padding:10px 15px 2px}#secondnav ul{margin-left:0;clear:both}#secondnav span{display:block;float:none;margin-bottom:7px}}
 @media(max-width:480px){#header{padding-top:5px}#logo{float:none}#navbar{float:none;flex-wrap:wrap;margin:5px 20px 12px;gap:12px}#main .post-content{padding:0 18px}#comments{padding:0 18px 20px}.archive-title{margin-left:18px}.archive-index,.term-index{margin-left:18px;margin-right:18px}.search-page{padding:0 18px 20px}.term-index{columns:1}.post .title,.post .title a{font-size:22px}.comment-date{display:block;margin-left:0}}
+
+/* Screenshots of small apps retain their mobile proportions in articles. */
+.entry .app-screenshot {width:min(100%,390px);margin:28px auto}
+.entry .app-screenshot img {display:block;width:100%;height:auto;border:1px solid #e4e6e8;border-radius:10px;margin:0}
