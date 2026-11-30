@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bash - How to dynamically evaluate and set a variable · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2012/12/19/bash-how-to-dynamically-evaluate-and-set-a-variable/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-719"><div class="post-content"><h1 class="title">Bash - How to dynamically evaluate and set a variable</h1><div class="top-meta"><time datetime="2012-12-19T16:54:51">December 19, 2012 at 16:54</time></div><div class="entry"><p>One of the things that opens the gate to truly code reusation in Bash is, in my opinion, the hability of evaluate and set variables in a dynamic way. By dynamic, I mean that the variable name is constructed dynamically, or passed as a parameter, and ends up being in another variable (for example, a variable local to a function). In fact, this is usually called <em>indirect reference</em> in Bash documentation.</p>
+<h4>Assigning a variable value</h4>
+<p>I usually have in my <em>functions.sh</em> file something like the following:</p>
+<pre class="brush:bash">
+[22:57] $ cat functions.sh 
+function execute_and_log {
+	echo &quot;Executing &#x27;$1&#x27; ...&quot;
+	export ${2}=&quot;$(eval $1)&quot;
+}
+[22:57] ~ $ source functions.sh 
+[22:57] ~ $ execute_and_log &quot;ls /usr&quot; LS_RESULT 
+[22:57] ~ $ echo $LS_RESULT
+Executing &#x27;ls /usr&#x27; ...
+X11/ X11R6@ bin/ include/ lib/ libexec/ llvm-gcc-4.2/ local/ sbin/ share/ standalone/ texbin@
+</pre>
+<p>As you can see, I pass the variable name where I want to store my result as a parameter to the function. The trick is to wrap the variable that contains the variable name with braces. Note that if you don&#x27;t use export (that in most cases is not needed), it won&#x27;t work, I&#x27;m not sure why. Another possibility is to use the allmighty eval, which gives you an unglier sintax, but allows you to avoid the export:</p>
+<pre class="brush:bash">
+[22:59] $ cat functions.sh 
+function execute_and_log {
+	echo &quot;Executing &#x27;$1&#x27; ...&quot;
+	eval &quot;$2=\&quot;$(eval $1)\&quot;&quot;
+}
+[22:59] ~ $ source functions.sh 
+[22:59] ~ $ execute_and_log &quot;ls /usr&quot; LS_RESULT 
+[22:57] ~ $ echo $LS_RESULT
+Executing &#x27;ls /usr&#x27; ...
+X11/ X11R6@ bin/ include/ lib/ libexec/ llvm-gcc-4.2/ local/ sbin/ share/ standalone/ texbin@
+</pre>
+<h4>Evaluating a variable value</h4>
+<p>Imagine that in the previous example you don&#x27;t want to log only the command to execute, but also the result. You then need to evaluate the value of a variable whose name is contained in another variable (the function second param in this case). In this case, I only know how to do it using eval, which would give you the following:</p>
+<pre class="brush:bash">
+[11:11] ~ $ cat functions.sh 
+function execute_and_log {
+	echo &quot;Executing &#x27;$1&#x27; ...&quot;
+	eval &quot;$2=\&quot;$(eval $1)\&quot;&quot;
+	eval echo &quot;Result is \$$2&quot;
+}
+[11:11] ~ $ source functions.sh ; execute_and_log &quot;ls /usr&quot; LS_RESULT 
+Executing &#x27;ls /usr&#x27; ...
+Result is X11/ X11R6@ bin/ include/ lib/ libexec/ llvm-gcc-4.2/ local/ sbin/ share/ standalone/ texbin@
+</pre>
+<p>As you can see, we can use eval both to assign and evaluate, in this second case just by escaping the dollar sign. Really powerful :) .</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/bash/">bash</a> <a rel="tag" href="/tag/programming/">programming</a> <a rel="tag" href="/tag/tips/">tips</a> <a rel="tag" href="/tag/scripting/">scripting</a> <a rel="tag" href="/tag/dynamic/">dynamic</a> <a rel="tag" href="/tag/variables/">variables</a> <a rel="tag" href="/tag/indirect-reference/">indirect reference</a> <a rel="tag" href="/tag/shell/">shell</a> <a rel="tag" href="/tag/terminal/">terminal</a></div></div></article><section id="comments"><h2>0 comentarios</h2><ol class="commentlist"></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

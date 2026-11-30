@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Could not find compatible GRE between version 1.9.1.8 and 1.9.1.8 al arrancar Firefox · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2010/05/06/could-not-find-compatible-gre-between-version-1-9-1-8-and-1-9-1-8-al-arrancar-firefox/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-484"><div class="post-content"><h1 class="title">Could not find compatible GRE between version 1.9.1.8 and 1.9.1.8 al arrancar Firefox</h1><div class="top-meta"><time datetime="2010-05-06T10:42:38">May 6, 2010 at 10:42</time></div><div class="entry"><p>Ayer, al emerger el mundo (qué épico suena) en Gentoo, me encontré con que Firefox no arrancaba. Tras lanzarlo desde una terminal me daba el siguiente error:<p>
+
+<code>$ firefox
+Could not find compatible GRE between version 1.9.1.8 and 1.9.1.8.
+</code>
+
+<p>Parece que Firefox anda buscando una versión de GRE que esté entre la 1.9.1.8 y la... 1.9.1.8. Vamos, que tiene que ser la 1.9.1.8 :D . El siguiente paso lógico sería buscar el paquete <em>gre</em>, pero el resultado es algo desalentador :) :</p>
+
+<code>$ equery list gre
+[ Searching for package &#x27;gre&#x27; in all categories among: ]
+* installed packages
+[I--] [  ] sys-apps/grep-2.5.4-r1 (0)
+[I--] [  ] x11-proto/bigreqsproto-1.1.0 (0)
+</code>
+
+<p>También podemos probar con <em>eix</em>, pero el resultado es aun peor (me lo ahorro por la longitud de la salida). Sin embargo, tras hacer una búsqueda en <em>/etc</em> (un buen lugar para empezar a buscar), vemos que al menos tiene ficheros de configuración:</p>
+
+<code>$ sudo find /etc/ -name &#x27;gre*&#x27;
+/etc/gre.d
+</code>
+
+<p>Para los que venimos de Debian, el siguiente paso es consultar una <a title="Package managers comparision" href="http://wiki.openvz.org/Package_managers" rel="noopener noreferrer">guía de comparación de mandatos de gestores de paquetes</a>, un recurso útil que nos da el equivalente a un <em>dpkg -S</em> y buscar a qué paquete pertenece ese fichero:</p>
+
+<code>$ equery belongs /etc/gre.d/
+[ Searching for file(s) /etc/gre.d in *... ]
+net-libs/xulrunner-bin-1.8.1.19 (/etc/gre.d)
+net-libs/xulrunner-1.9.1.8 (/etc/gre.d)
+</code>
+
+<p>Sabiendo que xulrunner es nuestro sospechoso, basta con ver qué versiones hay disponibles:</p>
+
+<code>$ eix xulrunner
+[I] net-libs/xulrunner
+Available versions:
+(1.8)    1.8.1.19
+(1.9)    *1.9.0.11-r1 1.9.0.14 1.9.1.6 1.9.1.8 1.9.2-r5 ~1.9.2.2-r1
+{+alsa custom-optimization dbus debug elibc_FreeBSD gnome ipv6 java libnotify python sqlite startup-notification system-sqlite wifi xinerama}
+Installed versions:  1.9.2-r5(1.9)
+</code>
+
+<p>Y comprobar que la versión que queremos es la <em>1.9.1.8</em>, estando instalada la <em>1.9.2-r5</em>. Para bajar de versión, nada más fácil que enmascarar la que está instalada y volver a emergerla:</p>
+
+<code>$ sudo echo &quot;=net-libs/xulrunner-1.9.2.3-r1&quot; &gt;&gt; /etc/portage/package.mask
+$ sudo emerge xulrunner
+$ firefox
+</code>
+
+<p>Problema resuelto, y oye, siendo el primero de este estilo al que me enfrento por mi cuenta, sienta bien :D .</p>
+</p></p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/emerge/">emerge</a> <a rel="tag" href="/tag/xulrunner/">xulrunner</a> <a rel="tag" href="/tag/portage/">portage</a> <a rel="tag" href="/tag/gre/">gre</a> <a rel="tag" href="/tag/firefox/">firefox</a> <a rel="tag" href="/tag/1-9-18/">1.9.18</a> <a rel="tag" href="/tag/dpkg/">dpkg</a></div></div></article><section id="comments"><h2>2 comentarios</h2><ol class="commentlist"><li id="li-comment-2208"><article id="comment-2208" class="comment"><header>Mariano Figueiro<a class="comment-date" href="#comment-2208">2010-05-18 13:39:05</a></header><div class="comment-body"><p>Asombroso que la solución sea tan simple.
+No acostumbro a dejar comentarios en general, pero estos casos son los que ameritan hacerlo.
+La verdad es que me alegra encontrar una resolución al problema explicada en castellano luego de buscar y leer otras tantas en ingles que no llegaban a nada.
+Mil gracias</p></div></article></li><li id="li-comment-2217"><article id="comment-2217" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-2217">2010-05-19 10:14:21</a></header><div class="comment-body"><p>Me alegro de que te haya servido :) . Es verdad que la solución es bien sencilla, aunque la entrada es un poco más larga de lo necesario porque estoy empezando con Gentoo y quería aclararme con todos los pasos a seguir desde que encontré el problema hasta que lo solucioné.</p>
+<p>Mil de nadas :) .</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

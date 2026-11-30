@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Any to mp3 · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2005/09/06/any-to-mp3/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-10"><div class="post-content"><h1 class="title">Any to mp3</h1><div class="top-meta"><time datetime="2005-09-06T17:37:00">September 6, 2005 at 17:37</time></div><div class="entry"><p>¡Bueno, pues aquí va la primera entrada :D! ¿Nunca os las habeis visto con los malditos archivos wma? Yo si, y debo decir que son odiosos, nada menos que de <a href="http://www.microsoft.com" rel="noopener noreferrer">Mocosoft</a>. Más que nada, no me gustan porque mi fabulosa radio no lee más que MP3. Asín que, con las mismas, he hecho un cutre script que convierte cualquier archivo de cualquier tipo que pueda leer mplayer (es decir, cualquiera :)) a formato mp3. Incluso se puede usar para extraer el sonido de un archivo de video cualquiera (un concierto, por ejemplo :)). Aquí os dejo el estupendo y citado script:</p>
+<pre class="brush:bash">
+#!/bin/bash
+# any2mp3 - Recives an extension and convert any file with this extension
+#           to mp3 using mplayer and lame.
+# Requirements - mplayer, lame.
+# Diego Toharia - deigote@gmail.com
+
+# Verify parameter
+if [[ $# -ne 1 ]]
+then
+  echo &quot;Error: first parameter (file extension to convert) missing&quot;
+  echo &quot;Usage: `basename $0` &quot;
+  exit 1
+fi
+ext=$1
+
+# Remove spaces
+for i in *.$ext; do
+  mv &quot;$i&quot; `echo $i | tr &#x27; &#x27; &#x27;_&#x27;` ;
+done
+
+# To wav with mplayer, to mp3 with lame.
+for i in *.$ext ; do
+  name=&quot;`basename &quot;$i&quot; .&quot;$ext&quot; | tr &#x27;_&#x27; &#x27; &#x27;`.mp3&quot;
+  echo $name
+  mplayer $i -ao pcm:file=scratch.$$.wav &amp;&amp; \  lame -h -V 7 scratch.$$.wav &quot;$name&quot; ;
+done
+
+# Remove scratch file
+rm scratch.$$.wav
+</pre>
+<p>Por supuesto, sólo para <a href="http://www.linux.org" rel="noopener noreferrer">Linux</a>. ¿O que pensabais?</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/any2mp3/">any2mp3</a> <a rel="tag" href="/tag/mp3/">mp3</a> <a rel="tag" href="/tag/scripting/">scripting</a> <a rel="tag" href="/tag/bash/">bash</a> <a rel="tag" href="/tag/wma/">wma</a> <a rel="tag" href="/tag/music/">music</a> <a rel="tag" href="/tag/linux/">linux</a> <a rel="tag" href="/tag/script/">script</a> <a rel="tag" href="/tag/for/">for</a> <a rel="tag" href="/tag/terminal/">terminal</a></div></div></article><section id="comments"><h2>1 comentarios</h2><ol class="commentlist"><li id="li-comment-2"><article id="comment-2" class="comment"><header><a href="http://www.blogger.com/profile/12754028" rel="nofollow noopener noreferrer">Diego y tal</a><a class="comment-date" href="#comment-2">2005-09-06 17:19:00</a></header><div class="comment-body"><p>Joer, pronto empezamos con el spam.. Creo que activaré la milonga esa de tener que escribir el texto que sale en una imagen.</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

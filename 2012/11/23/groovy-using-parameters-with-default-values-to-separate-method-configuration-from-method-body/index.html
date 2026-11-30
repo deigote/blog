@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Groovy - using parameters with default values to separate method configuration from method body · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2012/11/23/groovy-using-parameters-with-default-values-to-separate-method-configuration-from-method-body/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-702"><div class="post-content"><h1 class="title">Groovy - using parameters with default values to separate method configuration from method body</h1><div class="top-meta"><time datetime="2012-11-23T10:37:00">November 23, 2012 at 10:37</time></div><div class="entry"><p>And with that huge title :-D , I want to talk about a little technique that I like to use in Groovy by taking advantage of the <a href="http://groovy.codehaus.org/Extended+Guide+to+Method+Signatures#ExtendedGuidetoMethodSignatures-ArgumentswithDefaultValues" rel="noopener noreferrer"><em>method parameters with default values</em></a> feature. By <em>method configuration</em> and <em>method body</em> I am refering to two typical parts of a business logic method (for example, a method of a Grails service) that you have probably seen a lot. Imagine a method like the following:</p>
+<pre class="brush:groovy">
+def updateContractAddress(contract, newAddress) 
+{
+   // Method configuration
+   def client = contract.client
+   def country =  CountryService.findByPostalCode(newAddress.postalCode)
+   def currentAddress = client.address
+
+   // Method body
+   client.previousAddresses &lt;&lt; currentAddress
+   client.address = new Address
+   client.save()
+}
+</pre>
+<p>As you can see, the method has two different parts:</p>
+<ul>
+<li>In the first one, we just configure some variables that we will use in order to clean up our code, or may to not calling the same method twice (as would happen, for example, with the implicit method Contract.getClient(), that would be called three times in the variable client was inlined).</li>
+<li>In the second one, the actual method business logic is performed.</li></ul>
+<p>This is actually the method implementation, the previous stuff is just boiler plate code. In fact, in Java I have seen a lot the pattern of separating the previous code in multiple methods, in order to separate this two parts:</p>
+<pre class="brush:groovy">
+def updateContractAddress(contract, newAddress) 
+{
+   def client = contract.client
+   def country =  CountryService.findByPostalCode(newAddress.postalCode)
+   def currentAddress = client.address
+   updateContractAddress(contract, newAddress, client, country, currentAddress)
+}
+
+private updateContractAddress(contract, newAddress, client, country, currentAddress) 
+{
+   client.previousAddresses &lt;&lt; currentAddress
+   client.address = new Address
+   client.save()
+}
+</pre>
+<p>Not bad. As I always say when joking, almost every life problem can be solved by applying an <em>extract to method</em> refactoring (yes, I am a funny guy :lol: ). But in Groovy we have another alternative that I find to be more elegant and easy to read.</p>
+<p>As you know (and if don&#x27;t, you should <a href="http://groovy.codehaus.org/Extended+Guide+to+Method+Signatures#ExtendedGuidetoMethodSignatures-ArgumentswithDefaultValues" rel="noopener noreferrer">read this</a> :-) ), Groovy supports default values for a method arguments. So, you can do the following:</p>
+<pre class="brush:groovy">def method(a, b = 3, c = []) { ... } </pre>
+<p>That is the same as doing:</p>
+<pre class="brush:groovy">
+def method(a) { method(a, 3, [] }
+def method(a,b) { method(a, b, [] }
+def method(a,b,c) { ... }
+</pre>
+<p>In fact, I think this is what the compiler actually do, making the feature a simple code generator that takes place in preprocessing time (but that is just me guessing :-) ). Anyway, what you may not know is that the optional parameters can be assigned with method calls, and that this method calls can use the rest of the parameteres. So, the original code can be as following:</p>
+<pre class="brush:groovy">
+def updateContractAddress(contract, newAddress, client = contract.client, 
+      currentAddress = client.address, country =  CountryService.findByPostalCode(newAddress.postalCode))
+{
+   client.previousAddresses &lt;&lt; currentAddress
+   client.address = new Address
+   client.save()
+}
+</pre>
+<p>Now we can focus on the method body without being distracted by all this boilerplate code, but if we want to take a look at it, is just a few lines above, and we don&#x27;t need to navigate the class as the previous solution. And for free, we obtain a parametrized method: in we need to pass the client as a parameter in the future, we can do it without modifying a single line :-) .</p>
+<p>What I love about this trick is that it can aslo be used with Closures, so you can do stuff like the following:</p>
+<pre class="brush:groovy">
+[ name: &#x27;diego&#x27;, lastName: &#x27;toharia&#x27;, country: &#x27;spain&#x27; ].each { 
+   factName, factValue, capitalizedFactValue = factValue.capitalize() -&gt;
+   person[factName] = capitalizedFactValue
+}
+</pre>
+<p>Ha :-D . Love it.</p>
+<h4>Bonus track</h4>
+<p>When using this last trick, be careful: if the method that receives your closure checks the number of arguments it receives in order to invoke it with the proper number of arguments, you can see how your method initialization is replaced by an unexpected value! An example of this would be the closure passed to a Grails validator:</p>
+<pre class="brush:groovy">
+class SomeDomainClass {
+   String prop
+   static constraints = {
+      prop(nullable: true, validator: { prop, domainClass, propIsEmpty = prop.trim() != &quot;&quot; -&gt; 
+         propIsEmpty || validateProp(prop)
+      }
+   }
+}
+</pre>
+<p>In this example, the custom validator for the property prop init the propIsEmpty parameter in the closure signature, but Grails is smarter: if you pass a closure with one argument, it invokes it with the property. If it can receives two arguments, it passes the property and the object. But if the closure declare three arguments, it passes the current validation errors as well, so you will find that propIsEmpty won&#x27;t have what you expected :-D . So use it carefully :-) .</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/groovy/">groovy</a> <a rel="tag" href="/tag/parameters/">parameters</a> <a rel="tag" href="/tag/default-values/">default values</a> <a rel="tag" href="/tag/extract/">extract</a> <a rel="tag" href="/tag/method/">method</a> <a rel="tag" href="/tag/tips/">tips</a> <a rel="tag" href="/tag/tricks/">tricks</a> <a rel="tag" href="/tag/programming/">programming</a> <a rel="tag" href="/tag/programacion/">programación</a></div></div></article><section id="comments"><h2>0 comentarios</h2><ol class="commentlist"></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

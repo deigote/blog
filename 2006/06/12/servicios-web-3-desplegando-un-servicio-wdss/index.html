@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Servicios web (3): Desplegando un servicio WDSS · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2006/06/12/servicios-web-3-desplegando-un-servicio-wdss/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-85"><div class="post-content"><h1 class="title">Servicios web (3): Desplegando un servicio WDSS</h1><div class="top-meta"><time datetime="2006-06-12T18:15:00">June 12, 2006 at 18:15</time></div><div class="entry"><p>Como explicamos en la anterior entrada, el método para desplegar un servicio web usando JWS no sirve para un servicio real, o al menos no es lo más indicado. Por lo tanto voy a desplegar un servicio web usando el otro método que nos da Axis: usando un WSDD o descriptor de despliegue. Este fichero lo generaremos de manera automática, por lo que baste decir que es un fichero codificado en <a href="http://es.wikipedia.org/wiki/XML" rel="noopener noreferrer">XML</a> que contiene una descripción de lo que se despliga de un servicio web (tipo de despligue, clases, métodos, etcétera).</p>
+<h3> Escribiendo el servidor </h3>
+<p>Ya que vamos a ser formales, haremos que las clases del servicio formen parte de un paquete. Por lo demás, los cambios con la versión anterior son escasos: simplemente debemos hacer una interfaz para la clase que haga de servicio, ya que será dicha interfaz la que usemos para generar el fichero WSDL. Crearemos una carpeta con el nombre del paquete y escribiremos en ella la clase y su servicio. El código de la clase, HolaImpl.java apenas varía:</p>
+<pre class="brush:bash">
+/*
+Hola.java - La clase Java mas simple posible
+*/
+package hola;
+
+public class HolaImpl {
+  public String decirHola(String persona){
+      return &quot;Hola &quot; + persona;
+  }
+}
+</pre>
+<p>Mientras que la interfaz, Hola.java es incluso más simple:</p>
+<pre class="brush:bash">
+/*
+* Hola.java - La interfaz para la clase Java mas simple posible
+*/
+package hola;
+
+public interface Hola {
+  public String decirHola(String persona);
+}
+</pre>
+<p>Una vez hecho esto, basta crear &quot;la estructura de directorios&quot; que usaremos:</p>
+<pre class="brush:bash">
+$ mkdir hola
+$ mv Hola.java HolaImpl.java hola
+</pre>
+<h3>Compilando y desplegando nuestro servicio web</h3>
+<p>En este caso, lo que debemos hacer es &quot;ligeramente&quot; más largo. Basicamente, se trata de los siguientes pasos:</p>
+<ol><li><strong>Compilar la clase del servicio y su interfaz</strong>. Sencillo paso, en resumidas cuentas es:
+<code>$ javac hola/HolaImpl.java hola/Hola.java</code>
+</li><li><strong>Generar el fichero WSDL</strong>. Para ello, usaremos Java2WSDL, que viene incluido en Axis. El mandato que yo he usado es el siguiente:
+<code>$ java -cp .:$AXISCLASSPATH org.apache.axis.wsdl.Java2WSDL -o hola.wsdl
+-l&quot;http://localhost:8080/axis/services/hola&quot; -n urn:hola -p&quot;hola&quot; urn:hola
+hola.Hola</code>
+Basicamente, le decimos que genere un WSDL con nombre <em>hola.wsdl</em>, cuyo espacio de nombres sea hola, y al que mapee el paquete hola. El último argumento especifica la clase Java a usar.
+</li>
+<li><strong>Generar el resto de ficheros necesarios para el despliegue</strong>. Lo haremos a partir del WSDL generado, usando la clase <em>WSDL2Java</em>. El mandato que he usado para el ejemplo es:
+<code>java -cp .:$AXISCLASSPATH org.apache.axis.wsdl.WSDL2Java -o . -d Session -s -p hola.ws hola.wsdl</code>
+En resumen, le decimos que genere, a partir del directorio actual,  creando una nueva clase servidora para cada sesión (también podemos usar <em>application</em> para todo el despliegue o <em>request</em> para cada invocación, que es la que viene por defector), generando también los ficheros para el despliegue del servicio, usando como paquete hola.ws, y a partir del fichero hola.wsdl, los ficheros necesarios para desplegar nuestro servicio. Los ficheros que se nos generan son los siguientes:
+<ul><li>hola/ws/ - Directorio del paquete de los ficheros generados.
+</li>
+<li>hola/ws/deploy.wsdd - Fichero para realizar el despliegue del servicio.
+</li>
+<li>hola/ws/undeploy.wsdd - Fichero para realizar el repliegue del servicio.
+</li>
+<li>hola/ws/Hola.java - Interfaz remota para nuestro servicio.
+</li>
+<li>hola/ws/HolaService.java - Interfaz para el servicio web.
+</li>
+<li>hola/ws/HolaServiceLocator.java - Implementación del interfaz anterior. Contiene métodos para localizar el servicio y cosas por el estilo.
+</li>
+<li>hola/ws/HolaSoapBindingImpl.java - Envoltorio para el código del servicio. Proporciona acceso a los métodos del servicio web, pero están vacios. Hemos de <strong>editarlo y rellenarlo</strong> con código que acceda a nuestro código Java.
+</li>
+<li>hola/ws/HolaSoapBindingStub.java - Stub del cliente. Encapsula su acceso al servicio.
+</li></ul>
+Por lo visto, además, se genera un <em>skeleton</em> para el servidor, pero en mi caso no sale. No sé porqué y de momento no me preocupo por ello (es posible que sea porque el servicio es muy sencillo, pero no estoy seguro. Cuando se la pegue, me preocuparé :-).
+</li>
+<li><strong>Rellenar el fichero de envoltorio BindingImpl</strong>. Este paso no entiendo porqué no se hace solo, como los anteriores, ya que es totalmente mecánico (o al menos, se podría hacer una opción estándar, aunque luego lo puedas cambiar, con lo típico, que es lo que yo voy a hacer). Este fichero contiene una clase que proporciona una concha o envoltorio (<em>wrapper</em> es la típica palabra que se usa en inglés) para nuestra clase, sólo que esta es exportable como clase remota y tal. Simplemente debemos rellenar este envoltorio. En mi caso, el código ha quedado como sigue (en negrita los cambios que he realizado):
+<pre class="brush:bash">
+package hola.ws;
+&lt;strong&gt;import hola.HolaImpl; &lt;/strong&gt;// Añadido
+
+public class HolaSoapBindingImpl implements hola.ws.Hola{
+
+    &lt;strong&gt;HolaImpl h = new HolaImpl();&lt;/strong&gt; // Añadido
+
+    public java.lang.String decirHola(java.lang.String in0)
+        throws java.rmi.RemoteException {
+
+        &lt;strong&gt;return h.decirHola(in0);&lt;/strong&gt; // Añadido
+    }
+
+}
+</pre>
+Como veis, no hay nada especialmente &quot;humano&quot; en estos cambios, por eso no entiendo que no se hagan solos. Supongo que como la entrada de WSDL2Java es sólo el WSDL, y por lo tanto no se puede saber cómo se implementa el servicio, se tiene que dejar en blanco. Pero bueno, así no nos olvidamos de cómo programar, un poco aunque sea :-).
+</li>
+<li><strong>Compilar las clases proporcionadas por <em>WSDL2Java</em></strong>. Esto es, basicamente, un mandato similar al siguiente
+<code>$ javac -classpath .:$AXISCLASSPATH hola/ws/*.java
+</code>
+Acordaos siempre del <em>classpath</em>, o tendreis problemas al compilar.
+</li>
+<li><strong>Poner nuestro código disponible para Axis</strong>. Una vez que tenemos todo listo, debemos indicarle a Axis cuál es la implementación de nuestro servicio web. Si no, aunque podremos desplegarlo, el cliente hará que Axis se la pegue al intentar ejecutar el servicio. La manera más limpia de hacerlo es empaquetar nuestro código en un jar y ponerlo en el lugar adecuado, algo como lo que sigue:
+<code>$ jar cvf hola.jar hola/*.class hola/ws/*.class
+$ mv hola.jar $CATALINA_HOME/webapps/axis/WEB-INF/lib/
+</code>
+Y aquí, lamentablemente, hay que reniciar el Tomcat para que se entere de este cambio. O por lo menos, yo lo he tenido que hacer en las pruebas que he hecho.
+</li>
+<li><strong>Desplegar nuestro servicio web</strong>. Una vez que tengamos todo listo, sólo nos falta desplegar el servicio web. Esto es muy sencillo ya que Axis incorpora un servicio web para desplegar servicios web (mooola :-D). Así, con la siguiente orden lograremos el despliegue:
+<code>java -cp $AXISCLASSPATH org.apache.axis.client.AdminClient hola/ws/deploy.wsdd
+</code>
+Si todo va bien (crucemos los dedos) obtenemos una salida similar a esta:
+<code>log4j:WARN No appenders could be found for logger (org.apache.axis.i18n.ProjectResourceBundle).
+log4j:WARN Please initialize the log4j system properly.
+Processing file hola/ws/deploy.wsdd
+Done processing
+</code>
+Esperemos que en un futuro, los dichosos <em>warnings</em> desaparezan (cuando lo arregle, supongo). Si vamos a <a href="http://localhost:8080/axis/servlet/AxisServlet" rel="noopener noreferrer">ver los servicios desplegados</a>, veremos nuestro servicio ahí colgado. Para desplegarlo, tan fácil como:
+<code>java -cp $AXISCLASSPATH org.apache.axis.client.AdminClient hola/ws/undeploy.wsdd
+</code>
+Nada de reinicios de tomcat ni cosas por el estilo como en <a href="http://java.sun.com/webservices/containers/tomcat_for_JWSDP_1_5.html" rel="noopener noreferrer">ocasiones pasadas</a>, excepto el del apartado anterior. No está mal.
+</li></ol>
+<h3>Escribiendo un cliente con <em>stubs generados</em></h3>
+<p>. De acuerdo a la forma en que estamos haciendo nuestro servicio web, ya no tiene lógica usar interfaces de invocación dinámica para el cliente, sino que usaremos los stubs generados por <em>WSDL2Java</em>. De esta manera, el código correspondiente al <em>endpoint</em>, el servicio y la llamada están en el stub y el código del cliente queda mucho más limpio. Además, podremos obtener en el cliente un objeto remoto en vez de una llamada, lo cual será más cómodo en el caso de trabajar con varias invocaciones a <em>port-types</em> (operaciones) del servicio web (vamos, el caso normal). El código del cliente, en mi caso, queda como algo así:</p>
+<pre class="brush:bash">/*
+ * HolaCliente.java - Cliente con stubs generados para el servicio web
+ *                    mas simple posible
+ */
+
+package hola;
+
+import hola.ws.HolaService;
+import hola.ws.HolaServiceLocator;
+import hola.ws.Hola;
+
+public class HolaCliente {
+  public static void main(String [] args) throws Exception {
+
+      // Solicitamos el servicio a su localizador
+      HolaService servicio = new HolaServiceLocator();
+
+      // Usamos el servicio para conseguir un stub
+      Hola hola = servicio.gethola();
+
+      // Hacemos las llamadas que queramos
+      System.out.println(hola.decirHola(&quot; cliente&quot;));
+  }
+}
+</pre>
+<p>Como vemos, queda mucho más limpio que el anterior, y una vez que tenemos el objeto <em>hola</em>, podemos hacer todas las llamadas a sus operaciones del tirón, sin preparar cada llamada, como en el cliente anterior.</p>
+<h3>Compilando y ejecutando el cliente</h3>
+<p>Lo que queda es fácil. Compilar el cliente:
+<code>$ javac -classpath .:$AXISCLASSPATH hola/HolaCliente.java
+</code>
+Y lanzarlo a la batalla:
+<code>$ java -cp .:$AXISCLASSPATH hola.HolaCliente
+</code>
+Y si todo va bien, saldrá algo parecido a esto:
+<code>log4j:WARN No appenders could be found for logger (org.apache.axis.i18n.ProjectResourceBundle).
+log4j:WARN Please initialize the log4j system properly.
+Hola  cliente
+</code>
+Si no va bien y os salen excepciones a porrillo, puede ser por lo que he comentado antes de reiniciar el Tomcat cuando moveis el código del servicio.</p>
+<p>Y esto es todo por hoy. Si quereis el código fuente que yo he desarrollado, este es <a href="http://personales.ya.com/ltoharia/deigote/code/hola-ws/hola/Hola.java" rel="noopener noreferrer">hola/Hola.java</a>, <a href="http://personales.ya.com/ltoharia/deigote/code/hola-ws/hola/HolaImpl.java" rel="noopener noreferrer">hola/HolaImpl.java</a>, <a href="http://personales.ya.com/ltoharia/deigote/code/hola-ws/hola/HolaCliente.java" rel="noopener noreferrer">hola/HolaCliente.java</a>,  y <a href="http://personales.ya.com/ltoharia/deigote/code/hola-ws/hola/ws/HolaSoapBindingImpl.java" rel="noopener noreferrer">hola/ws/HolaSoapBindingImpl.java</a>.</p>
+<p>Y ahora como <em>bonus track</em> un resumencillo de todos los mandatos en orden:
+<code>$ javac hola/HolaImpl.java hola/Hola.java
+$ java -cp .:$AXISCLASSPATH org.apache.axis.wsdl.Java2WSDL -o hola.wsdl -l&quot;http://localhost:8080/axis/services/hola&quot; -n urn:hola -p&quot;hola&quot; urn:hola hola.Hola
+$ java -cp .:$AXISCLASSPATH org.apache.axis.wsdl.WSDL2Java -o .
+-d Session -s -p hola.ws hola.wsdl
+$ javac -classpath .:$AXISCLASSPATH hola/ws/*.java
+$ jar cvf hola.jar hola/*.class hola/ws/*.class
+$ mv hola.jar $CATALINA_HOME/webapps/axis/WEB-INF/lib/
+$ java -cp $AXISCLASSPATH org.apache.axis.client.AdminClient hola/ws/deploy.wsdd
+$ javac -classpath .:$AXISCLASSPATH hola/HolaCliente.java
+$ java -cp $AXISCLASSPATH org.apache.axis.client.AdminClient hola/ws/undeploy.wsdd
+</code></p>
+<p>Technorati Tags: <a href="http://technorati.com/tag/tomcat" rel="noopener noreferrer">tomcat</a> <a href="http://technorati.com/tag/axis" rel="noopener noreferrer">axis</a> <a href="http://technorati.com/tag/java" rel="noopener noreferrer">java</a> <a href="http://technorati.com/tag/web+services" rel="noopener noreferrer">web services</a></p></div></div></article><section id="comments"><h2>7 comentarios</h2><ol class="commentlist"><li id="li-comment-51"><article id="comment-51" class="comment"><header><a href="http://xavi.infobenissa.com" rel="nofollow noopener noreferrer">Xavi Ivars</a><a class="comment-date" href="#comment-51">2007-09-12 14:17:38</a></header><div class="comment-body"><p>Hola.</p>
+<p>Gracias por esta serie de artículos, me está sirviendo de mucho.</p>
+<p>Estoy intentando desplegar un servicio web hecho por mi, pero tengo un problema.</p>
+<p>He copiado todos los jar de webapps/axis a mi propio webapp, puesto que lo tengo que utilizar para mas cosas que para el servicio web. Y a la hora de general el wssd, me da un problema de que no encuentra la classe. Estoy dentro del directorio WEB-INF/classes/ de mi webapp, y no sé porque no la encuentra.</p>
+<p>Ésta es la llamada que yo hago</p>
+<p><code>java -cp .:$AXISCLASSPATH org.apache.axis.wsdl.Java2WSDL -o Apertium.wsdl -l&quot;http://localhost:8080/miwebapp/WEB-INF/classes/Apertium&quot; -n urn:Apertium -p&quot;Apertium&quot; urn:Apertium Apertium.ApertiumWS</code></p>
+<p>Apertium.Apertium es la implementación, y Apertium.ApertiumWS es la interfaz. El error que me da es éste:</p>
+<p><code>
+java.lang.ClassNotFoundException: Apertium.ApertiumWS
+        at java.net.URLClassLoader$1.run(URLClassLoader.java:200)
+        at java.security.AccessController.doPrivileged(Native Method)
+        at java.net.URLClassLoader.findClass(URLClassLoader.java:188)
+        at java.lang.ClassLoader.loadClass(ClassLoader.java:306)
+        at sun.misc.Launcher$AppClassLoader.loadClass(Launcher.java:276)
+        at java.lang.ClassLoader.loadClass(ClassLoader.java:251)
+        at org.apache.axis.utils.ClassUtils$2.run(ClassUtils.java:187)
+        at java.security.AccessController.doPrivileged(Native Method)
+        at org.apache.axis.utils.ClassUtils.loadClass(ClassUtils.java:160)
+        at org.apache.axis.utils.ClassUtils.forName(ClassUtils.java:100)
+        at org.apache.axis.wsdl.fromJava.Emitter.setCls(Emitter.java:2079)
+        at org.apache.axis.wsdl.Java2WSDL.run(Java2WSDL.java:584)
+        at org.apache.axis.wsdl.Java2WSDL.main(Java2WSDL.java:682)
+</code></p>
+<p>Alguna sugerencia?</p></div></article></li><li id="li-comment-49"><article id="comment-49" class="comment"><header><a href="http://xavi.infobenissa.com" rel="nofollow noopener noreferrer">Xavi Ivars</a><a class="comment-date" href="#comment-49">2007-09-12 14:30:13</a></header><div class="comment-body"><p>Perdona por el tostón de antes, ha sido un error chorra. Ya lo tengo resuelto ;)</p></div></article></li><li id="li-comment-50"><article id="comment-50" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-50">2007-09-12 14:31:25</a></header><div class="comment-body"><p>Eso suele pasar cuando eres nuevo en Java, no sé si es tu caso, y no te situas en el directorio a partir del cual están los directorios y clases correspondientes a la jerarquía de paquetes de tu aplicación.</p>
+<p>Si te fijas, estás añadiendo en el <em>classpath</em> de Java el directorio en el que estás (representado por el símbolo .). Por lo tanto si listas el contenido del directorio en el que te encuentras debería haber un directorio llamado Apertium dentro del cual esté ApertiumWS.class y demás.</p>
+<blockquote>He copiado todos los jar de webapps/axis a mi propio webapp, puesto que lo tengo que utilizar para mas cosas que para el servicio web. Estoy dentro del directorio WEB-INF/classes/ de mi webapp</blockquote>
+<p>Todo esto no lo he entendido muy bien, pero mira a ver si los tiros van por donde te he sugerido.</p></div></article></li><li id="li-comment-54"><article id="comment-54" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-54">2008-09-05 13:19:43</a> · pingback</header><div class="comment-body"><p>[...] « Servicios web (1): Instalando Tomcat y Axis Servicios web (3): Desplegando un servicio WDSS » [...]</p></div></article></li><li id="li-comment-52"><article id="comment-52" class="comment"><header>Javier<a class="comment-date" href="#comment-52">2008-11-27 16:24:12</a></header><div class="comment-body"><p>Hola,</p>
+<p>Muchísimas gracias por lo bien que describes en este blog como utilizar los clientes stubs del axis...</p>
+<p>Para los que no tenemos mucha experiencia en el tema nos ha sevido muchísimo, creeme...</p>
+<p>Un millón de gracias!
+Javier.</p></div></article></li><li id="li-comment-53"><article id="comment-53" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-53">2008-11-27 17:09:39</a></header><div class="comment-body"><p>De nada :smile: me alegro de que sirva, aunque cada vez que me acuerdo de cuando trabajé con Axis, me pregunto si merece la pena darle tantas vueltas a algo tan tonto como intercambiar XML vía HTTP. Pero bueno, la parte de Axis de  encapsular en objetos Java los modelos de datos que definías en XML, no estaba mal del todo :-) .</p></div></article></li><li id="li-comment-48"><article id="comment-48" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-48">2008-12-16 15:38:59</a> · pingback</header><div class="comment-body"><p>[...] « Servicios web (3): Desplegando un servicio WDSS Servicios web (5): Poniendo Eclipse a punto » [...]</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

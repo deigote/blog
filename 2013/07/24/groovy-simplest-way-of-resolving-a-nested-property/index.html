@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Groovy - Simplest way of resolving a nested property · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2013/07/24/groovy-simplest-way-of-resolving-a-nested-property/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-782"><div class="post-content"><h1 class="title">Groovy - Simplest way of resolving a nested property</h1><div class="top-meta"><time datetime="2013-07-24T09:00:53">July 24, 2013 at 9:00</time></div><div class="entry"><p>So let&#x27;s say that in Groovy you find yourself wanting to do something like this:</p>
+<pre class="brush:groovy">
+[ &#x27;name&#x27;, &#x27;lastName&#x27;, &#x27;address.street&#x27;].collect { propertyToResolve -&gt;
+   [(propertyToResolve): user[property]
+}
+</pre>
+<p>You will find that the automatic getter (using it with the map syntax or as a property doesn&#x27;t change anything) won&#x27;t parse the argument to resolve the property in the whole object graph, but it will just search for a property in the object where is called (which absolutely make sense, of course :-D ).</p>
+<p>The next piece of code is one that I like to have in my typical <em>grailsUtils</em> bean:</p>
+<pre class="brush:groovy">
+def resolveNestedProperty(bean, String nestedProperty) {
+   nestedProperty.tokenize(&#x27;.&#x27;).inject(bean) { valueSoFar, property -&gt; 
+      valueSoFar[property] 
+   }
+}
+</pre>
+<p>Then you will be able to resolve the previous example by doing:</p>
+<pre class="brush:groovy">
+[ &#x27;name&#x27;, &#x27;lastName&#x27;, &#x27;address.street&#x27;].collect { propertyToResolve -&gt;
+   [(propertyToResolve): grailsUtils.resolveNestedProperty(property, user) 
+}
+</pre>
+<p>Yes, yes, I know: nothing really fancy or new, but it came in handy many times and I wanted to write it down :-D .</p>
+<p><strong>Update</strong>: I updated the method in order to be more powerful (using Eval) yet faster when possible (by detecting if the expression needs Eval or not using regular expressions). So now it looks like the following:</p>
+<pre class="brush:groovy">
+   static resolveNestedProperty(bean, String nestedProperty) {
+      nestedProperty ==~ /[a-zA-Z0-9]+/ ? bean[nestedProperty] :
+      nestedProperty ==~ /[a-zA-Z0-9.]+/ ? nestedProperty.tokenize(&#x27;.&#x27;).inject(bean) { 
+         valueSoFar, property -&gt; valueSoFar ? valueSoFar[property] : null
+      } : Eval.me(&#x27;bean&#x27;, bean, &quot;bean.${nestedProperty}&quot;)
+   }
+</pre></div><div class="tags_list">Tags: <a rel="tag" href="/tag/groovy/">groovy</a> <a rel="tag" href="/tag/grails/">grails</a> <a rel="tag" href="/tag/nested/">nested</a> <a rel="tag" href="/tag/property/">property</a> <a rel="tag" href="/tag/resolve/">resolve</a> <a rel="tag" href="/tag/bean/">bean</a> <a rel="tag" href="/tag/collect/">collect</a> <a rel="tag" href="/tag/inject/">inject</a> <a rel="tag" href="/tag/functional/">functional</a> <a rel="tag" href="/tag/programming/">programming</a></div></div></article><section id="comments"><h2>4 comentarios</h2><ol class="commentlist"><li id="li-comment-23507"><article id="comment-23507" class="comment"><header><a href="/2013/07/30/grails-quickly-examine-a-domain-class-associations/" rel="nofollow noopener noreferrer">Grails &amp;#8211; Quickly examine a domain class associations</a><a class="comment-date" href="#comment-23507">2013-07-30 09:01:53</a> · pingback</header><div class="comment-body"><p>[...] assumes that you declare this method in the a class that contains the all-mighty  nested property resolver method that I posted a few days ago (in my case, I usually create a GrailsUtils class and then declare it [...]</p></div></article></li><li id="li-comment-23508"><article id="comment-23508" class="comment"><header><a href="http://twitter.com/danveloper" rel="nofollow noopener noreferrer">#1</a><a class="comment-date" href="#comment-23508">2013-07-30 21:24:49</a></header><div class="comment-body"><p>How about:</p>
+<p>[&quot;name&quot;, &quot;lastName&quot;, &quot;address.street&quot;].inject([:]) { m, property -&gt;
+    m[property] = Eval.me(&quot;user&quot;, user, &quot;user.$property&quot;); m
+}</p>
+<p>?</p></div></article></li><li id="li-comment-23509"><article id="comment-23509" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-23509">2013-07-31 08:48:41</a></header><div class="comment-body"><p>That&#x27;s funky :-)! I think you could even simplify it more by using collectEntries instead of inject... like:</p>
+<p>[&quot;name&quot;, &quot;lastName&quot;, &quot;address.street&quot;].collectEntries { property -&gt; 
+   [ (property): Eval.me(“user”, user, “user.$property”) ]
+}</p>
+<p>I knew about the Eval stuff but I&#x27;ve never used it. I&#x27;ll have to look into it, for this kind of debugging utilities seems pretty useful! Thanks for the input :-D.</p></div></article></li><li id="li-comment-23535"><article id="comment-23535" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-23535">2014-01-08 09:39:45</a></header><div class="comment-body"><p>I discovered that using Eval is extremely slow (which shouldn&#x27;t be surprising). I updated the post with my new proposed solution :).</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

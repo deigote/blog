@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Empezando con Liferay: una guía rápida de instalación · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2010/01/08/empezando-con-liferay-una-guia-rapida-de-instalacion/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-423"><div class="post-content"><h1 class="title">Empezando con Liferay: una guía rápida de instalación</h1><div class="top-meta"><time datetime="2010-01-08T14:37:09">January 8, 2010 at 14:37</time></div><div class="entry"><p>Dado que reciéntemente he tenido que instalar un Liferay limpito en un servidor con Apache, dejo aquí una guía con los pasos que seguí:</p>
+<ol>
+<li><a href="#que-es-liferay" rel="bookmark">¿Qué es Liferay?</a></li>
+<li><a href="#instalacion-basica" rel="bookmark">Instalación básica</a></li>
+<li><a href="#liferay-con-mysql" rel="bookmark">Usando Liferay con MySQL</a></li>
+<li><a href="#liferay-con-apache" rel="bookmark">Usando Liferay con Apache</a></li>
+<li><a href="#usuario-por-defecto" rel="bookmark">Usuario por defecto y un par de ajustes más</a></li>
+</ol>
+<h4 id="que-es-liferay">¿Qué es Liferay?</h4>
+<p><a href="http://www.liferay.com/" rel="noopener noreferrer">Liferay</a> es un gestor de portales web con una gran funcionalidad integrada (gestión de comunidades y usuarios, CMS, wiki, blogs, y mucho más), y a su vez es un contenedor de portlets, lo que le permite ser extendido de manera bastante rápida y flexible (siguiendo la especificación <a href="http://www.jcp.org/en/jsr/detail?id=286" rel="noopener noreferrer">JSR 286: Portlet Specification 2.0</a>). Además, cuenta con una versión <a href="http://www.liferay.com/web/guest/downloads/portal" rel="noopener noreferrer">Community</a> cuyo uso es gratuito y cuyo código es libre.</p>
+<h4 id="instalacion-basica">Instalación básica</h4>
+<p>Descargamos la última versión <em>Community</em> con el usuario que arrancará Liferay (en mi caso <em>www-data</em>) en el sitio que queramos (yo he escogido <em>/opt/websites/liferay.deigote.com</em> como directorio base de la instalación):</p>
+<pre class="brush:bash">$ su - www-data
+$ cd /opt/websites/
+$ wget &#x27;http://sourceforge.net/projects/lportal/files/Liferay%20Portal/liferay-portal-tomcat-6.0-5.2.3.zip&#x27;
+$ unzip liferay-portal-tomcat-6.0-5.2.3.zip
+$ mv liferay-portal-5.2.3/ liferay.deigote.com
+</pre>
+<p>Si ahora arrancamos Liferay, podremos ver cómo nos informa en los log de que se usará una base de datos para testing (<em><a href="http://hsqldb.org/" rel="noopener noreferrer">Hipersonic</a></em>), y si navegamos por la web, podremos ver una serie de portlets a modo de demo:</p>
+<pre class="brush:bash">$ /opt/websites/liferay.deigote.com/tomcat-6.0.18/bin/startup.sh
+$ tail -f logs/catalina.out &amp;
+$ firefox http://localhost:8080
+</pre>
+<p>Este entorno de demo está bien para cacharrear un poco y ver cómo la gente de Liferay quiere vendernos sus capacidades para hacer un clon de Facebook :D (vienen instanciados portlets de chat, de muro, de añadir usuarios como amigo, de actividad reciente...), pero los datos no persisten, por lo que no podréis pasar de ahí. Además, Liferay viene por defecto con usa serie de portlets (en forma de plugins) preparados para hacer la demostración antes mencionada. Yo normalmente borro dichos portlets antes de continuar (de hecho, en mi caso borro todos los plugins excepto el de web-form-portlet, que es el único que encuentro útil):</p>
+<pre class="brush:bash">$ rm -rf `ls /opt/websites/liferay.deigote.com/tomcat-6.0.18/webapps | grep -v ROOT | grep -v web-form-portlet`</pre>
+<p>Para la persistencia de los datos, tenemos que conectar Liferay con un viejo conocido :D .</p>
+<h4 id="liferay-con-mysql">Usando Liferay con MySQL</h4>
+<p>Para conectar Liferay con MySQL existen varias formas. De momento anotaré aquí la más sencilla (aunque para mi gusto un poco &quot;fea&quot;), puesto que no recuerdo exactamente cómo es la otra :D . Liferay incluye en su <em>core</em> un fichero de propiedades (<em><a href="http://svn.liferay.com/browse/portal/trunk/portal-impl/src/portal.properties" rel="noopener noreferrer">portal.properties</a></em>) que configuran prácticamente todos los componentes del portal, base de datos incluida. Ese fichero puede ser extendido mediante el fichero <em>portal-ext.properties</em>, que por defecto no existe. Así que escribimos en él la configuración de la base de datos:</p>
+<pre class="brush:bash">$ echo &quot;# Database connection
+jdbc.default.driverClassName=com.mysql.jdbc.Driver
+jdbc.default.url=jdbc:mysql://localhost/liferay_database?useUnicode=true&amp;characterEncoding=UTF-8&amp;useFastDateParsing=false
+jdbc.default.username=mysql-user
+jdbc.default.password=mysql-password&quot; &gt; /opt/websites/liferay.deigote.com/tomcat-6.0.18/webapps/ROOT/WEB-INF/classes/portal-ext.properties
+</pre>
+<p>A continuación nos conectamos al servidor de mysql (en mi caso, localhost) y creamos la base de datos y un usuario con permisos para la misma:</p>
+<pre class="brush:bash">$ mysql -h localhost -u root -p
+$ create database liferay_database
+$ grant all privileges on liferay_database.* to &quot;mysql-user&quot;@&quot;localhost&quot; identified by &quot;mysql-password&quot;;
+</pre>
+<p>Si en este momento arrancamos Liferay de nuevo, deberíamos ver algunos mensajes haciendo mención a la base de datos utilizada (MySQL), y otros que indican que se están creando las tablas..
+
+<h4 id="liferay-con-apache">Usando Liferay con Apache</h4>
+<p>Para usar Apache como servidor web, creamos un <em>host</em> virtual y lo conectamos al servidor de aplicaciones de Liferay (en mi caso Tomcat) usando un módulo de proxy. Podemos usar el módulo proxy_http, que funcionaría con cualquier servidor de aplicaciones, o el módulo proxy_ajp, específico de Apache, y que presenta algunas ventajas sobre http, aunque yo no las recuerde :D . Dado que Tomcat soporta AJP, será el que usemos. Dado que yo uso Debian, necesito activar el módulo de proxy_ajp y crear un host virtual que use dicho módulo:</p>
+
+<pre class="brush:bash">$ su -
+# a2enmod proxy_ajp
+# nano /etc/apache2/sites-available/liferay.deigote.com
+# a2ensite liferay.deigote.com
+# /etc/init.d/apache2 restart
+# exit
+</pre>
+
+<p>El contenido del fichero /etc/apache2/sites-available/liferay.deigote.com será el siguiente:</p>
+
+<pre class="brush:bash">&lt;VirtualHost *:80&gt;
+        ServerName liferay.deigote.com
+        ServerAdmin webmaster@localhost
+        ErrorLog /var/log/apache2/liferay.deigote.com_error.log
+        LogLevel warn
+        CustomLog /var/log/apache2/liferay.deigote.com_access.log combined
+        # Proxy to Tomcat
+        &lt;Proxy *&gt;
+                Order deny,allow
+                Allow from all
+        &lt;/Proxy&gt;
+        ProxyPass / ajp://liferay.deigote.com:8009/
+        ProxyPassReverse / ajp://liferay.deigote.com:8009/
+&lt;/VirtualHost&gt;
+</pre>
+
+<p>Antes de echar a andar con esta configuración, debemos añadir un par de líneas al fichero de propiedades de Liferay, ya que si no éste dará por hecho que estamos atacando al puerto 8080 (el puerto por defecto de Tomcat) y escribirá las URL&#x27;s con dicho puerto. Una vez realizado este paso, deberíamos poder acceder a Liferay a través del host virtual que hemos usado (siempre y cuando nuestro servidor DNS sepa resolver dicho host, claro):</p>
+
+<pre class="brush:bash">$ /opt/websites/liferay.deigote.com/tomcat-6.0.18/bin/shutdown.sh
+$ echo &quot;
+# Webserver configuration  
+web.server.http.port=80
+web.server.https.port=443&quot; &gt;&gt; /opt/websites/liferay.deigote.com/tomcat-6.0.18/webapps/ROOT/WEB-INF/classes/portal-ext.properties
+$ /opt/websites/liferay.deigote.com/tomcat-6.0.18/bin/startup.sh
+$ firefox http://liferay.deigote.com
+</pre>
+
+<h4 id="usuario-por-defecto">Usuario por defecto y un par de ajustes más</h4>
+<p>Una vez estemos navegando por Liferay, podremos acceder usando el usuario <em>test@liferay.com</em> con la contraseña <em>test</em>, que es administrador de la comunidad por defecto (<em>guest</em>) Yo recomiendo un par de ajustes más:</p>
+<ul>
+<li>Cambiar la dirección de correo (y por tanto el login) y la contraseña del usuario administrador. Esto lo podéis hacer en el Panel de control, en el apartado de Usuarios.</li>
+<li>Modificar el host virtual de la comunidad por defecto (o la que vayáis a usar) para que coincida con el que estéis usando para acceder a través de Apache. Esto se puede hacer en el panel de control, en el apartado <em>Communities - Guest - Manage pages - Settings - Virtual host</em>, usando el campo <em>Public virtual host</em>. Esto permitirá que las URL&#x27;s del tipo <em>http://virtual_host/web/nombre_de_la_comunidad/pagina</em> pasen a ser <em>http://virtual_host/pagina</em>, lo cual es más cómodo. Por ejemplo, la URL de la página por defecto (<em>home</em>) en la comunidad por defecto (guest) en mi caso pasaría de <em>http://liferay.deigote.com/web/guest/home</em> a <em>http://liferay.deigote.com/home</em></li>
+</ul>
+
+<p>Una vez finalizados estos pasos, ya podemos empezar a trabajar con Liferay en un entorno de producción (a falta, por supuesto, de configuraciones y optimizaciones de Tomcat, Apache y MySQL que no vienen al caso :D ).</p>
+</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/liferay/">liferay</a> <a rel="tag" href="/tag/tomcat/">tomcat</a> <a rel="tag" href="/tag/apache/">apache</a> <a rel="tag" href="/tag/mysql/">mysql</a> <a rel="tag" href="/tag/portlets/">portlets</a> <a rel="tag" href="/tag/linux/">linux</a> <a rel="tag" href="/tag/instalacion/">instalación</a> <a rel="tag" href="/tag/tutorial/">tutorial</a> <a rel="tag" href="/tag/como/">como</a> <a rel="tag" href="/tag/usar/">usar</a></div></div></article><section id="comments"><h2>17 comentarios</h2><ol class="commentlist"><li id="li-comment-1355"><article id="comment-1355" class="comment"><header>Alberto<a class="comment-date" href="#comment-1355">2010-01-20 12:24:11</a></header><div class="comment-body"><p>Hola Deigote.
+He podido llegar aquí buscando algo de información sobre desarrollo para Liferay, más concretamente, desarrollo de plugins y modificación de características de los existentes.
+No sé si tu te has podido iniciar ya en estas andanzas o piensas hacerlo, te agradecería pudieras faciliatrme información y/o documentación si fuera el caso.
+Si bo fuera así, podríamos buscar y compartir algo de información/Documentación si llegara a interesarte.</p>
+<p>Gracias.
+Alberto de Francisco Martín</p></div></article></li><li id="li-comment-1361"><article id="comment-1361" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-1361">2010-01-22 13:25:14</a></header><div class="comment-body"><p>Buenas Alberto.</p>
+<p>He trabajado con Liferay desarrollando en el entorno de extensión y también mediante <em>plugins</em> anteriormente, y tenía intención de escribir algo al respecto, en concreto sobre el desarrollo de portlets como plugins usando el framework Spring MVC, aunque todo dependerá del tiempo libre que tenga :) .</p>
+<p>Sin embargo, puedes encontrar documentación en el propio <a href="http://www.liferay.com/documentation" rel="noopener noreferrer">sitio web</a> de Liferay, así como gran ayuda en sus <a href="http://www.liferay.com/community" rel="noopener noreferrer">foros y wiki</a>. Espero que te sirva de ayuda.</p>
+<p>Saludos.</p></div></article></li><li id="li-comment-1383"><article id="comment-1383" class="comment"><header><a href="/2010/01/28/idioma-por-defecto-en-liferay/" rel="nofollow noopener noreferrer">Idioma por defecto en Liferay at El blog de Deigote</a><a class="comment-date" href="#comment-1383">2010-01-28 11:57:04</a> · pingback</header><div class="comment-body"><p>[...] que Liferay incluye un fichero con todas las propiedades relacionadas con funcionalidad, existe otro fichero, llamado system-ext.properties, que tiene las propiedades relacionadas con el [...]</p></div></article></li><li id="li-comment-1602"><article id="comment-1602" class="comment"><header>Toni Sánchez<a class="comment-date" href="#comment-1602">2010-02-28 20:31:46</a></header><div class="comment-body"><p>Hola Deigote, bueno mi pregunta es sobre la instalación del sitio liferay en el servidor, he trabajado un portal que instale en mi maquina(Windows vista), lo quiero publicar en internet y asignarle un dominio, es por ello que le he subido al servidor que x compañía de dominios y hosting ha vendido, pero no sé como arrancarle desde ahí, que debería hacer para esto, en el caso de correrlo en local solo ejecuta el archivo startup.bat y este se encargaba de correr el Tomcat y levantarlo en el navegador, pero aquí no sé cómo debo hacer para esto, me podrías orientar en mi error, pido disculpas pues imagino debe de ser una pregunta demasiado sencilla para algunos, pero en mi caso soy muy joven en edad y en la programación y aunque estudio demasiado aún me falta mucho por recorrer.</p>
+<p>Gracias</p></div></article></li><li id="li-comment-1604"><article id="comment-1604" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-1604">2010-03-01 10:03:25</a></header><div class="comment-body"><p>Toni:</p>
+<p>Dependerá de qué sistema operativo use el servidor que has contratado. Liferay incluye <em>scripts</em> de arranque para Windows (los .bat que tú comentas) y para la familia Unix (terminando en .sh).</p>
+<p>Si tu servidor es Windows (intuyo que no :) ), el arranque no tendrá misterio para ti, ya que es equivalente a cómo lo haces en desarrollo. Si es un Linux (lo más habitual), debes hacer lo mismo que en Windows, pero usando el .sh en lugar del .bat.</p>
+<p>Si te fijas en el segundo trozo de código del párrafo <a href="/2010/01/08/empezando-con-liferay-una-guia-rapida-de-instalacion/#instalacion-basica" rel="bookmark">Instalación básica</a> verás un ejemplo de cómo levantarlo.</p></div></article></li><li id="li-comment-1605"><article id="comment-1605" class="comment"><header>Toni Sánchez<a class="comment-date" href="#comment-1605">2010-03-01 10:30:55</a></header><div class="comment-body"><p>Estimado Deigote, te agradezco por tu pronta respuesta, bueno el sistema operativo del servidor que he contratado es Linux, y si tengo idea de que debo usar las shells .sh, en este caso startup.sh para levantarlo, mi pregunta es más ingenua y te pido disculpa por mi ignorancia, pero lo que no se es como ejecutarla si esta en el servidor, te explico mejor, he tomado la carpeta con el sitio Liferay al servidor con un cliente ftp, ahora que la carpeta está arriba me voy a la ubicación del archivo startup.sh, pero como lo ejecuto?, cuando estaba en local hacia doble clic sobre el archivo, pero en el servidor? ..debo ingresar algún comando? ..de ser así donde ingreso este comando?, espero no ofender tu experiencia estimado, y agradezco cualquier orientación que ,e puedas brindar..</p></div></article></li><li id="li-comment-1606"><article id="comment-1606" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-1606">2010-03-01 10:43:55</a></header><div class="comment-body"><p>Toni:</p>
+<p>Tienes, básicamente, dos opciones: o accedes a una consola de forma remota (típicamente, usando SSH), o instalas (o te instala el proveedor de hosting) algún panel de control de acceso web (tipo cPanel o similar).</p>
+<p>La primera opción no tiene ningún misterio si te manejas bien usando una terminal y conoces las órdenes típicas de la familia Unix... pero quizá depende del proveedor de hosting el darte acceso mediante SSH. Sobre la segunda opción no te puedo ayudar demasiado, ya que yo no uso ni he usado ningún panel. Me gusta hacerlo todo a mano, ya que me siento más cómodo y creo que se aprende más, pero puede ser una opción bastante cruda si no se tiene algo de soltura :) .</p>
+<p>De todas formas, Liferay usa un servidor de aplicaciones estándar (por defecto Apache Tomcat), por lo que cualquier panel que permita controlar dicho servidor debería valerte... pero como te digo, sobre esto no tengo ninguna experiencia :( .</p></div></article></li><li id="li-comment-6657"><article id="comment-6657" class="comment"><header><a href="http://www.fafamonge.com" rel="nofollow noopener noreferrer">FaFa</a><a class="comment-date" href="#comment-6657">2011-02-24 10:13:42</a></header><div class="comment-body"><p>Por más que intento e intetno, ya llevo 4 veces no consigo instalar liferay siguiendo este tutorial. Lo estoy haciendo sobre una instalación limpia de Debian Lenny.</p>
+<p>Descargo Liferay http://sourceforge.net/projects/lportal/files/Liferay%20Portal/6.0.5/liferay-portal-tomcat-6.0.5.zip</p>
+<p>Y algo pasa que no veo nada ni puedo ponerlo online para acceder desde mi casa a la supuesta instalación de Liferay.</p>
+<p>Mira esto:</p>
+<p>server:/opt/liferay/tomcat-6.0.26/bin# ./shutdown.sh 
+Using CATALINA_BASE:   /opt/liferay/tomcat-6.0.26
+Using CATALINA_HOME:   /opt/liferay/tomcat-6.0.26
+Using CATALINA_TMPDIR: /opt/liferay/tomcat-6.0.26/temp
+Using JRE_HOME:        /usr/lib/jvm/java-1.5.0-sun-1.5.0.22
+Using CLASSPATH:       /opt/liferay/tomcat-6.0.26/bin/bootstrap.jar
+/opt/liferay/tomcat-6.0.26/bin/catalina.sh: line 378: /usr/lib/jvm/java-1.5.0-sun-1.5.0.22/bin/java: No existe el fichero o el directorio</p>
+<p>Ayúdame por favor!</p></div></article></li><li id="li-comment-6714"><article id="comment-6714" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-6714">2011-03-03 11:13:31</a></header><div class="comment-body"><p>Buenas.</p>
+<p>El error parece claro: no encuentra el ejecutable de Java (de ahí ese mensaje que dice que no existe el fichero /usr/.../java :-D ). Échale un ojo a tu variable de entorno JAVA_HOME, a ver a dónde apunta, y corrígela si es necesario...</p></div></article></li><li id="li-comment-7940"><article id="comment-7940" class="comment"><header>Giancarlo<a class="comment-date" href="#comment-7940">2011-07-01 07:31:10</a></header><div class="comment-body"><p>Que tal Deigote! Sabes como puedo hacer para instalar el Liferay con el Oracle? y el Apache?</p></div></article></li><li id="li-comment-8378"><article id="comment-8378" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-8378">2011-07-28 14:00:05</a></header><div class="comment-body"><p>@Giancarlo, de Oracle no sé ni quiero saber :-D. De Apache, en la guía tienes unos pasos válidos para cualquier distribución Linux basada en Debian (y extrapolable a cualquier otra con algo de trabajo).</p></div></article></li><li id="li-comment-9318"><article id="comment-9318" class="comment"><header>Juan<a class="comment-date" href="#comment-9318">2011-10-14 14:50:48</a></header><div class="comment-body"><p>¡Buenas!
+Buscando en la web blogs que en algún momento han hablado sobre Liferay hemos encontrado este blog. 
+Me llamo Juan Fernández y soy ingeniero core de Liferay en España. 
+De cara a estimular la actividad de la comunidad open source de usuarios en España hemos creado el #LSUG (Liferay Spain User Group - http://liferay.com/community/user-groups/spain) y estamos organizando quedadas y actividades por España. 
+Tal vez estés interesado en saber que la siguiente quedada tendrá lugar en Madrid el próximo día 27 de Octubre (más info aquí: http://www.liferay.com/es/community/forums/-/message_boards/message/11088444), en caso de que quieras pasarte y conocer a miembros de la comunidad de Liferay, ingenieros del producto y usuarios de toda la península. ¿Te gustaría aprender, preguntar, compartir experiencias, contar cómo usas liferay o cómo te gustaría que fuera en versiones futuras? ¡Es tu oportunidad! :)
+Quedo a tu servicio para responder cualquier duda que tengas. 
+Un saludo, 
+Juan Fernández</p></div></article></li><li id="li-comment-9319"><article id="comment-9319" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-9319">2011-10-14 15:09:23</a></header><div class="comment-body"><p>Buenas Juan.</p>
+<p>Te conozco &quot;de vista&quot; (de vista virtual, en este caso :-D) de mi época currando en Germinus (cuando ya era parte de Gesfor), seguro que Jorge Ferrer se acuerda de mi.</p>
+<p>Ahora mismo me encuentro un poco alejado del desarrollo sobre Liferay (últimamente estoy más metido en desarrollos a medida usando Grails), así que no tiene mucho sentido que me pase por allí, pero me lo apunto por si alguna vez vuelvo. Gracias por el apunte y un saludo :-).</p></div></article></li><li id="li-comment-10713"><article id="comment-10713" class="comment"><header>Lina Margarita<a class="comment-date" href="#comment-10713">2012-01-27 04:43:18</a></header><div class="comment-body"><p>Hola soy estudiante de sistemas y estoy realizando un proyecto con Liferay. Tengo un servidor, que tiene instalado 4 maquinas virtuales: Tomcat(Liferay), Postgres, LDAP y Glassfish(Servicios web creados por mis compañeros). Hicimos una instalacion limpia de Liferay 6.0.6, hasta aqui todo va bien. En nuestra red local funciona el portal de maravilla.</p>
+<p>Nuestro problema viene cuando queremos navegar utilizando nuestra ip publica, los enlaces no funcionan correctamente, la autenticacion falla y otros problemas mas. Tenemos habilitado en el tomcat el puerto 80. Hemos realizado cambios en el porta-ext.properties configurando las siguientes propiedades</p>
+<p>redirect.url.security=domain</p>
+<p>jajajaja mucha explicacion no? Que podemos hacer para configurar bien el acceso con la ip publica?
+Muchas gracias!!</p></div></article></li><li id="li-comment-23461"><article id="comment-23461" class="comment"><header><a href="http://gravatar.com/plangintza" rel="nofollow noopener noreferrer">plangintzaplangintza</a><a class="comment-date" href="#comment-23461">2012-11-14 19:29:16</a></header><div class="comment-body"><p>Necesito publicar mi portal creado con Liferay. Cuando digo publicar me refiero a que se pueda ver por todo el mundo en la nube.</p>
+<p>Ahora lo tengo creado con un servidor local (Tomcat).</p>
+<p>Y yo para que quiero crear un portal en mi PC si no lo puede ver nadie, solo yo, porque lo tengo en local.</p>
+<p>Si alguien me puede contestar por favor?</p>
+<p>gracias.</p></div></article></li><li id="li-comment-23465"><article id="comment-23465" class="comment"><header><a href="http://gravatar.com/plangintza" rel="nofollow noopener noreferrer">plangintzaplangintza</a><a class="comment-date" href="#comment-23465">2012-11-21 11:54:06</a></header><div class="comment-body"><p>Sobre la pregunta de como subir mi portal Liferay a un servidor público, no he recibido ninguna respuesta y es importante. No tengo ni idea de como hacerlo.</p>
+<p>Muchas gracias</p></div></article></li><li id="li-comment-23475"><article id="comment-23475" class="comment"><header>yeilin<a class="comment-date" href="#comment-23475">2013-02-05 18:50:33</a></header><div class="comment-body"><p>Hola necesito una ayuda por favor, estoy trabjando Liferay con postgres SQL 8.4, resulta ser q en el archivo portal - ext.properties tengo declarado lo siguiente 
+jdbc.default.driveClassName=org.postgresql.Driver
+jdbc.default.url=jdbc:postgresql://localhost:5433/lportal
+jdbc.default.username=postgres
+jdbc.default.password=postgres</p>
+<p>pero cuando le doy finalizar a la instalacion me produce el siguiente error:
+Database connection could not be established. Please check your connection settings.</p>
+<p>Alguien me puede ayudar por favor</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

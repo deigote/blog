@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>New Grails plugin - Timestamped · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2013/06/03/new-grails-plugin-timestamped/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-764"><div class="post-content"><h1 class="title">New Grails plugin - Timestamped</h1><div class="top-meta"><time datetime="2013-06-03T09:46:06">June 3, 2013 at 9:46</time></div><div class="entry"><ul>
+	<li>Plugin URL: <a href="http://grails.org/plugin/timestamped" rel="noopener noreferrer">grails.org/plugin/timestamped</a></li>
+	<li>Plugin documentation: <a href="http://deigote.github.io/grails-timestamped/guide/single.html" rel="noopener noreferrer">deigote.github.io/grails-timestamped/guide/single.html</a></li>
+	<li>Demo project with integration tests: <a href="https://github.com/deigote/TimestampedDemo" rel="noopener noreferrer">github.com/deigote/TimestampedDemo</a></li>
+</ul>
+<p>I recently created a small Grails plugin to use it as part of my work at <a href="http://www.tado.com/en/" rel="noopener noreferrer">tadoº</a>, the awesome company I&#x27;m currently working for :-) .</p>
+<p>The plugin aims to provide a more declarative way of making a domain class auto timestamped. Right now, for making a domain class auto timestamped, you need to declare two properties with the proper type, which is a bit of a DRY violation. Also, these properties aren&#x27;t part of the domain class logic, so I prefer them to be declared elsewhere.</p>
+<p>With these things in mind, the plugin provides an annotation which, when used in a domain class, triggers an AST transform that inject the auto timestamping properties in that domain class. The most simple example would be as following:</p>
+<pre class="brush:groovy">package timestampeddemo
+import com.tado.timestamped.transform.Timestamped
+@Timestamped
+class FullTimestamped {
+}</pre>
+<p>Since the most common option is to inject both properties, the default is to do so, but you can configure which events you want to consider:</p>
+<pre class="brush:groovy">package timestampeddemo
+import com.tado.timestamped.transform.Timestamped
+@Timestamped(create=false)
+class UpdateTimestamped {
+}</pre>
+<pre class="brush:groovy">package timestampeddemo
+import com.tado.timestamped.transform.Timestamped
+@Timestamped(update=false)
+class CreationTimestamped { }</pre>
+<p>The plugin is prepared to work with the <strong><a href="http://grails.org/plugin/joda-time" rel="noopener noreferrer">joda-time plugin</a></strong>, so if present, the generated timestamping properties will be typed as   <em>org.joda.time.Instant</em> instead of the old, not-so-good <em>java.util.Date</em>. But if you happen to prefer any other class, you can specify it as a part of the Timestamped annotation:</p>
+<pre class="brush:groovy">package timestampeddemo
+import com.tado.timestamped.transform.Timestamped
+@Timestamped(clazz=&#x27;java.lang.Long&#x27;)
+class CustomClassTimestamped {}
+</pre>
+<p>This, of course, only make sense if you provide the proper persistence auto timestamping support for the specified class, as happens for example with the <a href="http://grails.org/plugin/joda-time" rel="noopener noreferrer">joda-time plugin</a>.</p>
+<p>Last, but not least, the plugin can be included as a tradicional plugin or as a maven dependency. The later allows the plugin to be used by other plugins, as it will be precompiled and the AST transform will be then available in plugin compile time as well. More info on this subject can be found in the <a href="http://deigote.github.io/grails-timestamped/guide/installation.html" rel="noopener noreferrer">installation chapter of the guide</a>.</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/grails/">grails</a> <a rel="tag" href="/tag/groovy/">groovy</a> <a rel="tag" href="/tag/timestamp/">timestamp</a> <a rel="tag" href="/tag/autotimestamp/">autotimestamp</a> <a rel="tag" href="/tag/plugin/">plugin</a> <a rel="tag" href="/tag/ast/">ast</a> <a rel="tag" href="/tag/transform/">transform</a> <a rel="tag" href="/tag/programming/">programming</a></div></div></article><section id="comments"><h2>0 comentarios</h2><ol class="commentlist"></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

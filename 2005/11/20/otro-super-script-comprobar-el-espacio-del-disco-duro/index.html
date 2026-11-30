@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Otro super script: Comprobar el espacio del disco duro · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2005/11/20/otro-super-script-comprobar-el-espacio-del-disco-duro/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-33"><div class="post-content"><h1 class="title">Otro super script: Comprobar el espacio del disco duro</h1><div class="top-meta"><time datetime="2005-11-20T16:59:00">November 20, 2005 at 16:59</time></div><div class="entry"><p>Pues aquí va otro super script de los míos. Ultimamente me pasa que uso mucho el portatil, que tiene un disco duro limitado (todavía no me he atrevido a quitar el WinXP por el tema de las prácticas, y el <abbr title="Peer to peer">P2P</abbr> hace que el espacio desaparezca a velocidades inusitadas), y se me llena el disco duro en un abrir y cerrar de ojos. Asín que he hecho un script cutre de los míos, que pongo en /etc/init.d/ (y luego rcconf o update-rc o algo de esto) y me manda un mail cada vez que se me llena más de un límite (me lo envío a localhost y el gkrellm me avisa). Aquín os va:</p>
+<p>#!/bin/sh
+# Diskchecker - Checks how full is a hard disk and sends an email
+#               warning if necessary</p>
+<p># Configuration
+DISK=/dev/sda2
+MAXPERCENT=90
+ADMINMAIL=deigote@localhost</p>
+<p># Vars
+PERCENT=`df -h | grep $DISK | awk &#x27;{print $5}&#x27; | cut -d&#x27;%&#x27; -f 1`</p>
+<p>case &quot;$1&quot; in
+    start|restart|reload|force-reload)
+   # Check and send the email
+        if [[ $PERCENT -gt $MAXPERCENT ]]
+            then
+            echo &quot;Your hard disk $DISK is $PERCENT full&quot; |
+            mail $ADMINMAIL -s &quot;Diskchecker warning&quot;
+        fi
+        ;;
+    stop)
+        ;;
+   *)
+        echo &quot;Usage: $N {start|stop|restart|force-reload}&quot; &gt;&amp;2
+        exit 1
+        ;;
+esac</p>
+<p>exit 0</p>
+<p>También lo he colgado donde los otros:
+<a href="http://usuario.tiscali.es/toharia/deigote/scripts/disk_checker" rel="noopener noreferrer">disk_checker</a>
+A disfrutarlo :-P!</p>
+<p>Technorati Tags: <a href="http://technorati.com/tag/check+disk+space" rel="noopener noreferrer">check disk space</a>, <a href="http://technorati.com/tag/comprobar+espacio+disco" rel="noopener noreferrer">comprobar espacio disco</a></p></div></div></article><section id="comments"><h2>0 comentarios</h2><ol class="commentlist"></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fedora Core 7: notas post-instalación (paquetes varios, plugins multimedia, compiz, etcétera) · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2007/10/31/fedora-core-7-notas-post-instalacion-paquetes-varios-plugins-multimedia-compiz-etcetera/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-174"><div class="post-content"><h1 class="title">Fedora Core 7: notas post-instalación (paquetes varios, plugins multimedia, compiz, etcétera)</h1><div class="top-meta"><time datetime="2007-10-31T15:26:11">October 31, 2007 at 15:26</time></div><div class="entry"><p>Reciéntemente he tenido que instalar una <a title="Fedora Project" href="http://fedoraproject.org" rel="noopener noreferrer">Fedora Core 7</a> en el trabajo. Dejo aquí una pequeña lista de algunos pasos posteriores a la instalación que he seguido para tenerla a mi gusto, con capacidades multimedia, compiz, aceleración 3d y avant-window-navigator. Por supuesto, todo desde la terminal y sin mariconadas gráficas :lol: no, ahora en serio, es lo que resulta más rápido.</p>
+<p><strong>Actualización de todo el sistema</strong>
+Lo primero es lo primero: los paquetes que vienen en el DVD de instalación no son los últimos disponibles, así que actualizamos el sistema completo antes de hacer nada más.</p>
+<p><code># yum -y upgrade&lt;/em&gt;</code></p>
+<p><strong>Repositorio Livna y algunos paquetes interesantes</strong>
+A continuación añadimos a la lista de repositorios de paquetes el repositorio Livna, que contiene todo tipo de paquetes que no están incluidos en el repositorio de Fedora y que pueden resultar interesantes. Además, instalamos algunos de esos paquetes y otros que quizá no se hayan instalado con el sistema (codecs multimedia, reproductores de música y vídeo como xine, mplayer o vlc, <em>rippers</em> de CD&#x27;s como grip, o programas de grabación de CD y DVD como gnomebaker o k3b):</p>
+<p><code>rpm -ihv http://rpm.livna.org/livna-release-7.rpm ; yum -y install xmms xmms-mp3 xmms-faad2 gstreamer-plugins-ugly gstreamer-plugins-bad libmad libid3tag grip rhythmbox xine xine-lib xine-skins xine-lib-extras-nonfree libdvdcss
+lib-extras-nonfree libdvdcss mplayer mplayer-gui mplayer-skins mplayer-fonts mplayerplug-in videolan-client gnomebaker testdisk thunderbird screen cups-pdf filelight unrar boost k3b gkrellm gnome-applet-netspeed</code></p>
+<p><strong>Compiz Fusion y Avant Window Navigator</strong>
+Para tener un escritorio más espectacular y útil, nada mejor que unos efectos 3d y un <em>dock</em> a la Mac OS X. Procedemos a añadir sus repositorios y posteriormente instalamos los paquetes necesarios:</p>
+<p><code># cd /etc/yum.repos.d/ ; wget &#x27;http://devel.foss.org.my/~kagesenshi/repo/pub/kagesenshi.repo&#x27; ; wget &#x27;http://www.csc.calpoly.edu/~admiller/repo/pub/kirov.repo&#x27; ; rpm --import http://www.csc.calpoly.edu/~admiller/repo/pub/RPM-GPG-KEY-Kirov ; yum -y install compiz-gnome compiz-fusion-plugins-main compiz-fusion-plugins-extra compizconfig-settings-manager fusion-icon-gtk emerald emerald-themes compiz-kde compiz-fusion-plugins-main compiz-fusion-plugins-extra compizconfig-settings-manager fusion-icon-qt avant-window-navigator awn-applets-core</code></p>
+<p>Para arrancar ambos, teneis los mandatos <em>fusion-icon</em> y <em>avant-window-navigator</em> y sus correspondientes accesos en algún lugar de los menús. Lo mejor es ponerlos para que arranquen con la sesión gráfica (en los menús, sí, está bien, los menús ayudan a veces :lol: , en Sistema - Preferencias - Personal - Sesiones en Gnome, el escritorio por defecto en Fedora). Para que funcione correctamente, debereis tener configurada la tarjeta gráfica con aceleración 3D y demás historias (ver siguiente paso).</p>
+<p><strong>Aceleración 3D en NVIDIA</strong>
+En mi caso, tengo una tarjeta NVIDIA (si tienes Intel, bien por ti  :smile: , los <em>drivers</em> son libres y deberían funcionarte a la primera, si tienes ATI u otras cosas raras, a buscarse la vida tocan :wink: ). Lo mejor es ir a la página de NVIDIA y bajarse los <em>drivers</em> (a mi no me funcionó con los paquetes de Fedora) e instalarlos. Para ello hay que parar la sesión gráfica, pero GDM no se deja parar ni siquiera con gdm-stop, por lo que editas el fichero <em>/etc/X11/xorg.conf</em> y sustituimos:
+<em>Driver         &quot;nv&quot;</em>
+por
+<em>Driver         &quot;nvidia&quot;</em>
+y detienes el gdm con el mandato gdm-stop, a ver si ahora tiene huevos de volver a arrancarse :lol: . Cuando te salgan unos tenebrosos mensajes en azul, dile que no y ejecuta el programa de configuración de <em>drivers</em> desde una terminal de texto (ctrl-alt-F1). Cuando ya lo tengamos, ejecutamos los siguientes mandatos para hacer que funcionen los efectos de compiz:</p>
+<p><code># nvidia-xconfig--allow-glx-with-composite ; nvidia-xconfig --allow-glx-with-composite ; nvidia-xconfig --add-argb-glx-visuals ; nvidia-xconfig --composite</code></p>
+<p>Una vez hecho esto, volvemos a editar el fichero <em>/etc/X11/xorg.conf</em> y sustituimos:
+<em>Section &quot;Module&quot;
+    Load &quot;glx
+EndSection</em>
+por
+<em>Section &quot;Module&quot;
+    Load &quot;dbe&quot;
+    Load &quot;v4l&quot;
+    Load &quot;extmod&quot;
+    Load &quot;type1&quot;
+    Load &quot;freetype&quot;
+    Load &quot;glx
+EndSection</em>
+Una vez hecho esto, reiniciamos la sesión gráfica con el mandato <em>gdm-restart</em> y debería salir el logo de NVIDIA seguido de la sesión gráfica. Si esto es así, ya podremos arrancar la sesión gráfica y lanzar compiz y demás. Si no, a buscarse la vida, que esto es una guía si-funciona-bien-si-no-usa-google  :lol:</p>
+<p><strong>Habilitando SUDO</strong>
+No me gusta tener que hacer <em>su</em> cada vez que quiero ser superusuario. Así que añadí la siguiente línea en el fichero <em>/etc/sudoers</em>:
+<em>deigote  ALL=(ALL)      ALL</em>
+donde deigote es mi nombre de usuario. Supongo que hay configuraciones mejores como crear un grupo admin y darle permisos a ese grupo e introducir mi usuario en el grupo, pero.. paso. El que no pase, que aprenda a poder no pasar :grin: .</p>
+<p>Y esto es todo. Si alguien quiere añadir algo, que comente coño :evil: :lol:</p></div></div></article><section id="comments"><h2>5 comentarios</h2><ol class="commentlist"><li id="li-comment-474"><article id="comment-474" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-474">2007-11-07 19:24:28</a></header><div class="comment-body"><p>En Fedora 8 el compiz y el avant-window-navigator vienen en los repositorios oficiales, y además se necesita añadir una subsección al fichero /etc/X11/xorg.conf:</p>
+<p><code>Section &quot;Module&quot;
+     Load &quot;dbe”
+     Load &quot;v4l”
+     Load &quot;extmod”
+     Load &quot;type1&quot;
+     Load &quot;freetype”
+     Load &quot;glx&quot;
+     SubSection &quot;extmod&quot;
+          Option &quot;omit xfree86-dga&quot;
+     EndSubSection
+EndSection
+</code></p></div></article></li><li id="li-comment-475"><article id="comment-475" class="comment"><header>Samu<a class="comment-date" href="#comment-475">2007-11-07 23:51:21</a></header><div class="comment-body"><p>Hasta el momento, fedora o ubuntu?</p></div></article></li><li id="li-comment-476"><article id="comment-476" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-476">2007-11-08 11:11:40</a></header><div class="comment-body"><p>Ubuntu sin ningún lugar a la duda :wink:</p>
+<p>Si quieres estabilidad, Debian.
+Si quieres escritorio, Ubuntu.
+Si quieres echar de menos los repositorios de las dos anteriores, cualquier otra :roll:</p></div></article></li><li id="li-comment-478"><article id="comment-478" class="comment"><header><a href="http://www.wwwwww.com.bat.exe.html" rel="nofollow noopener noreferrer">Cadorna32</a><a class="comment-date" href="#comment-478">2008-06-09 17:24:18</a></header><div class="comment-body"><p>.. no entendi ni madres O_o --
+AHHHHHHHHHHHHHHHHHHHH  :evil:  :evil:  :evil:  :evil:</p></div></article></li><li id="li-comment-477"><article id="comment-477" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-477">2008-06-09 17:54:09</a></header><div class="comment-body"><p>Si no has entendido nada, es porque el contenido no iba dirigido a tí :smile:  así que no tienes de qué preocuparte :razz:</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

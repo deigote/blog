@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grails - Hibernate-safe domain class property editor · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2014/07/22/grails-hibernate-safe-domain-class-property-editor/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-877"><div class="post-content"><h1 class="title">Grails - Hibernate-safe domain class property editor</h1><div class="top-meta"><time datetime="2014-07-22T08:00:53">July 22, 2014 at 8:00</time></div><div class="entry"><p>Grails automatic databinding is super powerful, but, at least in versions 2.2.x and below, is rather obscure and not very-well documented.</p>
+<p>Sometimes is not clear how a form input should be named depending on what you want to bind. An example, for a given domain class <code class="inline-code">User</code> and a property <code class="inline-code">roles</code> (that is an association with another to another domain class, <code class="inline-code">Role</code>), where sometimes you need to put <code class="inline-code">roles</code> as the input name (usually when the property is a collection), some other times <code class="inline-code">roles.id</code> (usually when the property is univaluated), or even <code class="inline-code">roles[0].id</code> (usually when the property is a sorted collection). Note the use of &quot;usually&quot; here, as sometimes more than one way (sort of) work.</p>
+<p>I&#x27;ve found that sometimes, for the first case (the input name not having <code class="inline-code">id</code> at the end), you might run into problems when the binding itself is done: since the input name is <code class="inline-code">roles</code>, Grails/Spring identifies the property type as an instance of the domain class <code class="inline-code">Role</code>, but the supplied value is a <code class="inline-code">Long</code> (or its string representation) - concretely, the id of the domain class that we want to associate to the property <code class="inline-code">roles</code> Grails complains about it by saying:</p>
+<p><code>Failed to convert property value of type java.lang.String to required type java.util.Set for property roles; nested exception is java.lang.IllegalStateException: Cannot convert value of type java.lang.String to required type Role for property roles[0]: no matching editors or conversion strategy found</code></p>
+<p>One solution for this is to provide a custom property editor, a feature that, as many others, is not documented by Grails itself, since is <a href="http://docs.spring.io/spring/docs/3.2.x/spring-framework-reference/html/validation.html" rel="noopener noreferrer">directly inherited by Spring</a> (section &quot;Registering additional custom PropertyEditors&quot;).</p>
+<p>My first approach for this was to create a generic property editor that could work with any domain class and any property to identify it. The result was the following:</p>
+<figure class="code-snippet"><figcaption><a href="https://gist.github.com/deigote/bc7c12d8b8b0d442c400" rel="noopener noreferrer">GrailsHibernateSimpleDomainClassPropertyEditor.groovy</a></figcaption><pre>public class DomainClassLookupPropertyEditor extends PropertyEditorSupport {
+ 
+    Class domainClass
+    String property
+    Boolean doAssert = true
+ 
+    String getAsText() {
+        value.&quot;$property&quot;
+    }
+ 
+    void setAsText(String text) {
+       value = searchValueInNewSession(text)
+       assert doAssert &amp;&amp; value, &quot;no $domainClass found for $property &#x27;$text&#x27;&quot;
+    }
+
+   private searchValueInNewSession(String text) {
+      domainClass.withNewSession {
+         domainClass.&quot;findBy${property.capitalize()}&quot;(text)
+      }
+   }
+
+   static DomainClassLookupPropertyEditor newInstance(Class domainClass, String propToLookup) {
+       new DomainClassLookupPropertyEditor(domainClass: domainClass, property: propToLookup)
+    }
+}
+
+public class MyPropertyEditorRegistrar implements PropertyEditorRegistrar {
+   
+   static Map&lt;Class, String&gt; domainClassByPropertyCustomBinders = [
+      (User): &#x27;id&#x27;, (Role): &#x27;authority&#x27;
+   ]
+   
+   public void registerCustomEditors(PropertyEditorRegistry propertyEditorRegistry) {
+      domainClassByPropertyCustomBinders.each { domainClass, prop -&gt;
+         registerDomainClassLookupPropEditor(propertyEditorRegistry, domainClass, prop)
+      }
+   }
+   
+   private registerDomainClassLookupPropEditor(
+      PropertyEditorRegistry propertyEditorRegistry, Class domainClass, String propToLookup
+   ) {
+      propertyEditorRegistry.registerCustomEditor(
+         domainClass, DomainClassLookupPropertyEditor.newInstance(domainClass, propToLookup)
+      )
+   }
+}</pre></figure>
+<p>With that approach, you have a class <code class="inline-code">DomainClassLookupPropertyEditor</code> that extends <code class="inline-code">PropertyEditorSupport</code> and that, when given a text to convert it into a domain class instance, searches the existing instance in the database using the declared property. The search <strong>is done in a new session to prevent automatic flushing in the middle of the databinding</strong> (by default, Grails configures Hibernate in a way that a flush will be done when performing a query).</p>
+<p>The second class needs to be registered as a bean (by adding <code class="inline-code">myEditorRegistrar(MyPropertyEditorRegistrar)</code> in <code class="inline-code">resources.groovy</code> ), and on startup it will register a property editor for each domain class declared in the <code class="inline-code">domainClassByPropertyCustomBinders</code> map (where the key of each entry would be the domain class, and the value the property used as a value in the form input).</p>
+<p>This approach worked for me for a while, until I ran into a problem I never had before: sometimes, when modifying an existing property by removing some of the previous values (but not all), Grails would throw the following exception:</p>
+<p><code>org.springframework.dao.DuplicateKeyException: a different object with the same identifier value was already associated with the session; nested exception is org.hibernate.NonUniqueObjectException: a different object with the same identifier value was already associated with the session</code></p>
+<p>It was more or less clear what was going on: the object retrieved by the <code class="inline-code">searchValueInNewSession</code> method was already in the current Hibernate session, so when trying to put one coming from a different session, Hibernate complained about it already been there.</p>
+<p>I tried different approaches, such as trying to merge the object coming from the new session, or trying to read the object in the existing with the method load (that theoretically would prevent the flush), but I always ended up with an exception similar to:</p>
+<p><code>org.hibernate.AssertionFailure: collection was not processed by flush()</code></p>
+<p>I think that is the only Hibernate related exception I&#x27;ve run into when using Grails that I can&#x27;t still properly explain :oops: . I mean, I understand what Hibernate is trying to say, but I don&#x27;t know why is triggered). Still, my thoughts were that somehow the object that I retrieved from the existing session had already been part of a flushed session, and that affected only its collections.</p>
+<p>In any case, after playing with it a bit I managed to make it work by using the following strategy:</p>
+<ol>
+	<li>Search the existing object in the current session</li>
+	<li>If the object is found, use its id to get a new instance (so is not tainted by previous sessions) of it that is lazingly loaded using load (so it doesn&#x27;t trigger a flush in the current session)</li>
+	<li>If is not found, retrieve the instance in a new session (as before)</li>
+</ol>
+<p>The full code would then look as the following:</p>
+<figure class="code-snippet"><figcaption><a href="https://gist.github.com/deigote/d61e85e2c8c49f21db6a" rel="noopener noreferrer">GrailsHibernateSafeDomainClassPropertyEditor.groovy</a></figcaption><pre>import static org.codehaus.groovy.grails.orm.hibernate.cfg.GrailsHibernateUtil.unwrapIfProxy
+
+public class DomainClassLookupPropertyEditor extends PropertyEditorSupport {
+ 
+    Class domainClass
+    String property
+    Boolean doAssert = true
+ 
+    String getAsText() {
+        value.&quot;$property&quot;
+    }
+ 
+    void setAsText(String text) {
+       def alreadyInSessionValue = searchValueInCurrentSession(text)
+       value = alreadyInSessionValue != null ?
+         domainClass.load(alreadyInSessionValue.id) : searchValueInNewSession(text)
+       assert doAssert &amp;&amp; value, &quot;no $domainClass found for $property &#x27;$text&#x27;&quot;
+    }
+
+   private searchValueInNewSession(String text) {
+      domainClass.withNewSession {
+         domainClass.&quot;findBy${property.capitalize()}&quot;(text)
+      }
+   }
+
+   private searchValueInCurrentSession(String text) {
+      domainClass.withSession { session -&gt;
+         session.persistenceContext.entityEntries.find { instance, persistenceEntry -&gt;
+            unwrapIfProxy(instance).getClass() == domainClass &amp;&amp;
+               instance[property].toString() == text
+         }?.key
+      }
+   }
+
+   static DomainClassLookupPropertyEditor newInstance(Class domainClass, String propToLookup) {
+       new DomainClassLookupPropertyEditor(domainClass: domainClass, property: propToLookup)
+    }
+ 
+}
+
+
+public class MyPropertyEditorRegistrar implements PropertyEditorRegistrar {
+   
+   static Map&lt;Class, String&gt; domainClassByPropertyCustomBinders = [
+      (User): &#x27;id&#x27;, (Role): &#x27;authority&#x27;
+   ]
+   
+   public void registerCustomEditors(PropertyEditorRegistry propertyEditorRegistry) {
+      domainClassByPropertyCustomBinders.each { domainClass, prop -&gt;
+         registerDomainClassLookupPropEditor(propertyEditorRegistry, domainClass, prop)
+      }
+   }
+   
+   private registerDomainClassLookupPropEditor(
+      PropertyEditorRegistry propertyEditorRegistry, Class domainClass, String propToLookup
+   ) {
+      propertyEditorRegistry.registerCustomEditor(
+         domainClass, DomainClassLookupPropertyEditor.newInstance(domainClass, propToLookup)
+      )
+   }
+}
+
+</pre></figure>
+<p>The part where the object is searched in the existing session is a bit cryptic, but is based on a code that I have used before (see <a href="/2012/11/05/grails-how-to-see-what-objets-are-in-hibernate-session/" rel="bookmark">Grails – how to see what objets are in Hibernate session</a>) and was already in my always-growing GrailsUtils class :-) . So far it has worked properly in all scenarios (single / multiple, directional/unidirectional, mandatory/optional relationships), but I wouldn&#x27;t be surprised if I ran into more problems in the future :sad: . If that&#x27;s the case, I&#x27;ll update this post with my findings :roll: .</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/grails/">grails</a> <a rel="tag" href="/tag/groovy/">groovy</a> <a rel="tag" href="/tag/programming/">programming</a> <a rel="tag" href="/tag/binding/">binding</a> <a rel="tag" href="/tag/hibernate/">hibernate</a> <a rel="tag" href="/tag/flush/">flush</a> <a rel="tag" href="/tag/session/">session</a> <a rel="tag" href="/tag/spring/">spring</a></div></div></article><section id="comments"><h2>0 comentarios</h2><ol class="commentlist"></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

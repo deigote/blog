@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Servicios web (2): Desplegando un servicio JWS · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2006/06/12/servicios-web-2-desplegando-un-servicio-jws/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-84"><div class="post-content"><h1 class="title">Servicios web (2): Desplegando un servicio JWS</h1><div class="top-meta"><time datetime="2006-06-12T16:27:00">June 12, 2006 at 16:27</time></div><div class="entry"><p>Una vez que ya tenemos <a href="/2006/06/12/servicios-web-1-instalando-tomcat-y-axis/" rel="bookmark">Tomcat y Axis instalados y funcionando</a>, el siguiente paso es desplegar un servicio web. Existen dos maneras de hacerlo, de las cuales yo voy a abordar la primera en este post. También deberemos escribir un cliente. Para ello, existen tres posibilidades, yo sólo voy a tratar con dos de ellas.</p>
+<p>La primera manera de despleguar un servicio web, JWS, es muy sencilla y sólo está indicada para hacer pruebas o para empezar. Consiste en esribir una clase en Java con una serie de métodos, de tal manera que esta se convierta por si sóla en un servicio web, sin tener que hacer nada más. La conversión, creo entender, se hace al vuelo, por eso no está recomendado usarlo: incrementaría mucho la carga del servidor y además no podemos modificar el fichero WSDL.</p>
+<h3>Escribiendo el servidor</h3>
+<p>En mi caso he escrito el programa más sencillo del mundo, el clasico Hola, aunque he quitado el Mundo porque me parece muy pretencioso ;-). El código fuente es como se ve a continuación:</p>
+<pre class="brush:bash">
+/*
+ Hola.java - El ejemplo Java mas simple
+ */
+
+public class Hola {
+  public String decirHola(String persona) {
+      return &quot;Hola &quot; + persona;
+  }
+}
+</pre>
+<h3>Desplegando el servicio web</h3>
+<p>Para desplegar este servicio web, basta con copiar el fichero al directorio webapps de axis, pero cambiando la extensión a jws. Esto es:</p>
+<p><code>cp Hola.java $CATALINA_HOME/webapps/axis/Hola.jws</code></p>
+<p>Una vez hecho esto, podemos <a href="http://localhost:8080/axis/Hola.jws" rel="noopener noreferrer">visitar nuestro servicio web</a>. Evidentemente, no es una página web, pero Axis nos responde avisándonos de que es un servicio web, y nos permite ver el WSDL asociado, lo que para hacer pruebas o aprender es bastante útil.</p>
+<h3>Escribiendo un cliente</h3>
+<p>Existen varios métodos para escribir un cliente, como ya dije al principio. Voy a usar el que mejor corresponde al método para desplegar el servicio: el más sencillo. Éste método consiste en crear una DDI o interfaz de invocación dinámica. Su ventaja es la sencillez, pero tiene como desventaja el que no obtendremos una referencia a un objeto remoto, sino a un método, lo cual es menos cómodo.
+Primero deberemos importar una serie de librerías de Axis y una de Java:</p>
+<pre class="brush:bash">import org.apache.axis.client.Call;
+import org.apache.axis.client.Service;
+import org.apache.axis.encoding.XMLType;
+import javax.xml.rpc.ParameterMode;
+</pre>
+<p>A continuación, declararemos una clase de las que se ejecutan, es decir, con un método estático <em>main</em>. Lo primero que hay que hacer es tener claro cuál es nuestro <em>endpoint</em>, que es la dirección del servicio web. En mi ejemplo:</p>
+<pre class="brush:bash">public class HolaCliente {
+   public static void main(String [] args) throws Exception {
+
+       String endpoint = &quot;http://localhost:8080/axis/Hola.jws&quot;;
+</pre>
+<p>A continuación, declararemos un servicio y una llamada para el mismo. A esta llamada le indicaremos cual es su endpoint, la operación a realizar y los parámetros de la misma, así como el tipo de retorno. Por último la invocaremos:</p>
+<pre class="brush:bash">
+       Service  service = new Service();
+       Call call = (Call)service.createCall();
+
+       call.setTargetEndpointAddress(new java.net.URL(endpoint));
+       call.setOperationName(&quot;decirHola&quot;);
+       call.addParameter(&quot;persona&quot;, XMLType.XSD_STRING,
+                         ParameterMode.IN);
+       call.setReturnType(XMLType.XSD_STRING);
+
+       String resultado = (String)call.invoke(new Object [] { &quot; cliente&quot;});
+
+       System.out.println(resultado);
+   }
+}
+</pre>
+<h3>Compilando y ejecutando el cliente</h3>
+<p>Para compilar nuestro cliente, debemos tener en cuenta el <em>classpath</em> del compilador de Java, ya que debe incluir el de Axis. Puedes hacerlo usando variables de entorno, aunque yo prefiero pasárselo como un argumento de la llamada al compilador, tal que así:</p>
+<p><code>$ javac -classpath $AXISCLASSPATH HolaCliente.java</code></p>
+<p>Si todo ha ido bien, ya podemos lanzar nuestro cliente. Hay que tener en cuenta ahora que en el <em>classpath</em> debe figurar el directorio donde está el resultado de la compilación anterior. En mi caso, hago:</p>
+<p><code> $ java -cp .:$AXISCLASSPATH HolaCliente </code></p>
+<p>Lo que hace que obtenga el siguiente resultado:
+<code> log4j:WARN No appenders could be found for logger (org.apache.axis.i18n.ProjectResourceBundle).
+log4j:WARN Please initialize the log4j system properly.
+Hola  cliente </code></p>
+<p>Que, a pesar de los <em>warnings</em> que sigo ignorando, da un resultado safistactorio :-). Los ficheros con el código fuente son <a href="http://personales.ya.com/ltoharia/deigote/code/hola-ws/Hola.java" rel="noopener noreferrer">Hola.java</a> y <a href="http://personales.ya.com/ltoharia/deigote/code/hola-ws/HolaCliente.java" rel="noopener noreferrer">HolaCliente.java</a></p>
+<p>Precede: <a href="/2006/06/12/servicios-web-1-instalando-tomcat-y-axis/" rel="bookmark">Servicios web (1): Instalando Tomcat y Axis</a>
+Continua: <a href="/2006/06/12/servicios-web-3-desplegando-un-servicio-wdss/" rel="bookmark">Servicios web (3): Desplegando un servicio WDSS</a></p>
+<p>Technorati Tags: <a href="http://technorati.com/tag/tomcat" rel="noopener noreferrer">tomcat</a> <a href="http://technorati.com/tag/axis" rel="noopener noreferrer">axis</a> <a href="http://technorati.com/tag/java" rel="noopener noreferrer">java</a> <a href="http://technorati.com/tag/web+services" rel="noopener noreferrer">web services</a></p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/axis/">axis</a> <a rel="tag" href="/tag/java/">java</a> <a rel="tag" href="/tag/servicios-web/">servicios web</a> <a rel="tag" href="/tag/tomcat/">tomcat</a> <a rel="tag" href="/tag/web-services/">web services</a></div></div></article><section id="comments"><h2>4 comentarios</h2><ol class="commentlist"><li id="li-comment-47"><article id="comment-47" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-47">2008-09-04 17:29:30</a> · pingback</header><div class="comment-body"><p>[...] « Spammers más listos para mi Gmail Servicios web (2): Desplegando un servicio JWS » [...]</p></div></article></li><li id="li-comment-46"><article id="comment-46" class="comment"><header>axl smit<a class="comment-date" href="#comment-46">2008-11-13 01:34:37</a></header><div class="comment-body"><p>hola, disculpa mi ignorancia, quisiera saber si sobre lo de instalando tomcat y axis y desplegando un servicio web jws, los pasos q haces son independientes del sistema operativo o es para linux los pasos q haces</p></div></article></li><li id="li-comment-45"><article id="comment-45" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-45">2008-11-13 10:53:38</a></header><div class="comment-body"><p>Hola :smile: todos los pasos los he probado con Linux, sin embargo deberían ser válidos para cualquier plataforma, excepto la parte de las variables de entorno, que yo he especificado cómo hacerlo en Linux con un shell tcsh. En Windows tendrías que añadir las variables en algún otro sitio (creo que con el botón derecho sobre Mi PC había alguna opción).</p></div></article></li><li id="li-comment-23569"><article id="comment-23569" class="comment"><header><a href="http://gravatar.com/osssman" rel="nofollow noopener noreferrer">osssman</a><a class="comment-date" href="#comment-23569">2019-05-30 23:47:00</a></header><div class="comment-body"><p>algo bonito</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

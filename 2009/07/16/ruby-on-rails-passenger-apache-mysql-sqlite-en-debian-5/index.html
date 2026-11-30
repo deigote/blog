@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ruby On Rails + Passenger + Apache + MySQL + SQLite en Debian 5 · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2009/07/16/ruby-on-rails-passenger-apache-mysql-sqlite-en-debian-5/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-347"><div class="post-content"><h1 class="title">Ruby On Rails + Passenger + Apache + MySQL + SQLite en Debian 5</h1><div class="top-meta"><time datetime="2009-07-16T20:10:08">July 16, 2009 at 20:10</time></div><div class="entry"><p>Por motivos que ya saldrán a la luz :D he actualizado mi fantabulosa <a title="My Best Lap" href="http://mybestlap.com" rel="noopener noreferrer">aplicación en Ruby On Rails MyBestLap</a> para que funcione en Ruby On Rails 2.3.2 usando Passenger con Apache 2 en una Debian 5 versión servidora.</p>
+<p>Como me ha resultado un pelín farragoso, he decidido publicar los pasos por si alguien se ve en una situación parecida.</p>
+<ol>
+	<li><a href="#instalando-ruby" rel="bookmark">Instalando Ruby</a></li>
+	<li><a href="#instalando-rubygems" rel="bookmark">Instalando Rubygems</a></li>
+	<li><a href="#instalando-rails" rel="bookmark">Instalando Rails</a></li>
+	<li><a href="#instalando-sql" rel="bookmark">Instalando SQLite y MySQL</a></li>
+	<li><a href="#instalando-passenger" rel="bookmark">Instalando Passenger</a></li>
+</ol>
+<h4 id="instalando-ruby">Instalando ruby</h4>
+<p>Personalmente, cuando trabajo con Rails (en realidad, con Ruby en general), prefiero tener una instalación basada en Rubygems en lugar de usar el sistema de paquetes de la distribución. Aunque a priori puede parecer peor, a la larga resulta más cómodo (puedes escoger la versión que necesitas y no dependes de que la gema esté disponible como paquete para tu distro, además de que te permite escoger la versión de Ruby, mientras que las gemas precompiladas sólo suelen estar para la versión estable) y más coherente (ya que, como no todas las gemas están disponibles como paquetes, acabas instalando algunas mediante gem y otras mediante el gestor de paquetes, en mi caso aptitude, siendo más complicado identificar qué tienes instalado.).</p>
+<p>Por lo tanto, de momento sólo instalaremos el intérprete de ruby y los paquetes de documentación y la shell interactiva, es decir:</p>
+<p><code>sudo aptitude install ruby ri1.8 rdoc1.8 irb1.8</code></p>
+<p>Que en Debian 5 por defecto se traduce en la instalación de la versión 1.8 del intérprete (aunque la 1.9 también está disponible). Los siguientes enlaces simbólicos nos serán útiles si el paquete no los ha creado (para verlo, <em>dpkg -L nombre_del_paquete</em>):</p>
+<p><code>cd /usr/local/bin
+sudo ln -s /usr/bin/irb1.8 irb
+sudo ln -s /usr/bin/rdoc1.8 rdoc
+sudo ln -s /usr/bin/ri1.8 ri
+</code></p>
+<h4 id="instalando-rubygems">Instalando rubygems</h4>
+<p>Debido a que el paquete rubygems tiene algunas restricciones en Debian que no te permiten usar todas las opciones, y la versión no es la más moderna, optaremos por una instalación a la vieja usanza :) . Aunque asuste, los pasos son realmente sencillos:</p>
+<p><code>mkdir tmp
+cd tmp
+wget http://rubyforge.org/frs/download.php/38646/rubygems-1.2.0.tgz
+tar zxvf rubygems-1.2.0.tgz
+cd  rubygems-1.2.0
+sudo ruby setup.rb
+sudo ln -s /usr/bin/gem1.8 /usr/local/bin/gem
+gem --version
+</code></p>
+<p>A continuación, nos aseguramos de que tenemos la última versión de rubygems <a href="#nota-1" rel="bookmark">(1)</a>, instalando la gema rubygems-update, que sirve para actualizar rubygems (mola :D ):</p>
+<p><code>gem list -r | grep update
+sudo gem install rubygems-update
+sudo update-rubygems
+gem --version</code></p>
+<p>Como habréis observado, no me he preocupado del <em>path</em> a la hora de lanzar el mandato update-rubygems. Rubygems hace una cosa que bajo mi punto de vista es un gran error, pero que facilita el mantenimiento del path: copia los binarios de cada gema en /usr/bin (primer error, copiarlo a /usr/bin en vez de /usr/local/bin, ya que es una instalación local, segundo error, ¿¿porqué copiar en vez de enlazar simbólicamente??, supongo que la respuesta es que Ruby es multiplataforma y por defecto no permite enlaces simbólicos, como le pasa a Java, aunque quizá sea otra cosa).</p>
+<p>A partir de aquí, al instalar algunas gemas (en el ejemplo, sqlite3-ruby), obtendremos un error del tipo</p>
+<p><code>Building native extensions.  This could take a while...
+ERROR:  Error installing sqlite3-ruby:
+ERROR: Failed to build gem native extension.
+/usr/bin/ruby1.8 extconf.rb
+extconf.rb:1:in `require&#x27;: no such file to load -- mkmf (LoadError)
+	from extconf.rb:1
+Gem files will remain installed in /usr/lib/ruby/gems/1.8/gems/sqlite3-ruby-1.2.4 for inspection.
+Results logged to /usr/lib/ruby/gems/1.8/gems/sqlite3-ruby-1.2.4/ext/sqlite3_api/gem_make.out</code></p>
+<p>Esto es debido a que necesitamos las librerías de desarrollo de Ruby, ya que vamos a compilar cada gema. Por tanto, las instalamos como paquete, ya que el interprete también lo hemos instalado de esa manera:</p>
+<p><code>sudo aptitude install ruby-dev</code></p>
+<h4 id="instalando-rails">Instalando Rails</h4>
+<p>El siguiente paso es instalar Rails, con un sencillo gesto de dedos :) :</p>
+<p><code>sudo gem install rails</code></p>
+<p>Podéis especificar la versión que necesitáis, pero en mi caso he decido ir a por la que se instala por defecto, una moderna Rails 2.3.2.</p>
+<h4 id="instalando-sql">Instalando MySQL y SQLite</h4>
+<p>Aunque existen otras posiblidades, MySQL y SQL suelen ser los gestores de base de datos usados para la persistencia en una aplicación Rails. Normalmente, SQLite se usa en el entorno de desarrollo y MySQL en el de producción, aunque estoy convencido de que la mayoría de aplicaciones (incluyendo la mía :D ) se apañarían con SQLite (que no pase hambre).</p>
+<p>La instalación de ambas gemas es sencilla, aunque requieren instalar algunos paquetes adicionales. Aquí, lo más habitual es instalar todo lo que huela al paquete a instalar (empezaremos por <strong>SQLite</strong>), pero realmente no es necesario, y yo prefiero instalar lo mínimo necesario, sobretodo en un servidor de producción. El truco, valido también para cuando estamos compilando una aplicación Linux (con el clásico configure + make + make install), es instalar los paquetes del tipo lib<em>cosadelaquedependes</em> y lib<em>cosadelaquedependes</em>-dev, que contienen las librerías necesarias para la ejecución y compilación de otros programas o librerías que dependan de <em>cosadelaquedependes</em>.</p>
+<p>Así, para SQLite, buscamos la gema que queremos instalar:</p>
+<p><code>gem list -r | grep sqlite</code></p>
+<p>y nos quedamos con la que tiene el nombre más prometedor, <em>sqlite3-ruby</em> :) . Si la intentamos instalar, posiblemente obtengamos un mensaje similar a:</p>
+<p><code>gem install sqlite3-ruby
+Building native extensions.  This could take a while...
+ERROR:  Error installing sqlite3-ruby:
+	ERROR: Failed to build gem native extension.
+/usr/bin/ruby1.8 extconf.rb
+checking for fdatasync() in -lrt... yes
+checking for sqlite3.h... no
+make
+make: *** No hay ninguna regla para construir el objetivo `ruby.h&#x27;, necesario para `sqlite3_api_wrap.o&#x27;.  Alto.
+Gem files will remain installed in /usr/lib/ruby/gems/1.8/gems/sqlite3-ruby-1.2.4 for inspection.
+Results logged to /usr/lib/ruby/gems/1.8/gems/sqlite3-ruby-1.2.4/ext/sqlite3_api/gem_make.out</code></p>
+<p>Si os fijáis, le falta el fichero sqlite3.h, es decir, un fichero de cabeceras del lenguaje C. Por lo que procedemos a realizar el truco antes mencionado, comprobando antes y después si tenemos o no el fichero sqlite3.h:</p>
+<p><code>dpkg -S sqlite3.h
+sudo aptitude install libsqlite3-dev
+dpkg -S sqlite3.h
+gem install sqlite3-ruby
+</code></p>
+<p>Tras esto, la gema SQLite debería instalarse sin problemas. Para <strong>MySQL</strong>, la instalación es análoga:</p>
+<p><code>gem list -r | grep mysql
+gem install mysql
+Building native extensions.  This could take a while...
+ERROR:  Error installing mysql:
+ERROR: Failed to build gem native extension.
+/usr/bin/ruby1.8 extconf.rb
+checking for mysql_query() in -lmysqlclient... no
+checking for main() in -lm... yes
+checking for mysql_query() in -lmysqlclient... no
+checking for main() in -lz... no
+checking for mysql_query() in -lmysqlclient... no
+checking for main() in -lsocket... no
+checking for mysql_query() in -lmysqlclient... no
+checking for main() in -lnsl... yes
+checking for mysql_query() in -lmysqlclient... no
+*** extconf.rb failed ***
+Could not create Makefile due to some reason, probably lack of
+necessary libraries and/or headers.  Check the mkmf.log file for more
+details.
+Gem files will remain installed in /usr/lib/ruby/gems/1.8/gems/mysql-2.7 for inspection.
+Results logged to /usr/lib/ruby/gems/1.8/gems/mysql-2.7/gem_make.out
+</code></p>
+<p>Buscando e instalando la librería adecuada, no deberíamos tener ningún problema:</p>
+<p><code>aptitude search mysql | grep lib | grep dev
+aptitude install libmysql++-dev
+gem install mysql
+</code></p>
+<h4 id="instalando-passenger">Instalando y configurando Passenger</h4>
+<p>La instalación de Passenger es trivial, aunque por defecto no se explica cómo configurarlo a la Debian, si no que se sólo se habla de Apache en general (lógico por otra parte). Necesitáis los siguientes mandatos:</p>
+<p><code>sudo gem install passenger
+sudo passenger-install-apache2-module</code></p>
+<p>El primero de ellos instala la gema, mientras que el segundo compila el módulo para Apache. Es probable que no funcione a la primera y os pida que instaléis una serie de paquetes de Apache (algunas librerías de desarrollo y similar), pero con seguir las instrucciones no debería dar mayor problema. En mi caso fueron los siguientes paquetes:</p>
+<p><code>aptitude install build-essential libopenssl-ruby apache2-prefork-dev libapr1-dev libaprutil1-dev</code></p>
+<p>Una vez instalado, Passenger nos indicará <a href="http://www.modrails.com/documentation/Users%20guide%20Apache.html#_deploying_to_a_virtual_host_8217_s_root" rel="noopener noreferrer">cómo configurar una aplicación en un virtualhost</a>, así como las líneas a añadir a la configuración de Apache. Sin embargo, ya que estamos, en Debian, lo mejor es <em>hacerlo a la Debian</em> y crearnos el fichero <em>/etc/apache2/mods-available/passenger.load</em> con la ruta al módulo de Apache que Passenger nos facilita al final de la instalación:</p>
+<p><code>LoadModule passenger_module /usr/lib/ruby/gems/1.8/gems/passenger-2.2.4/ext/apache2/mod_passenger.so</code></p>
+<p>y su correspondiente <em>/etc/apache2/mods-available/passenger.conf</em> con la configuración del módulo:</p>
+<p><code>PassengerRoot /usr/lib/ruby/gems/1.8/gems/passenger-2.2.4
+PassengerRuby /usr/bin/ruby1.8</code></p>
+<p>El <em>virtual host</em> no tiene ningún misterio, en mi caso por ejemplo edito el fichero /etc/apache2/sites-available/mybestlap.com con el siguiente contenido:</p>
+<p><code>ServerName mybestlap.com
+DocumentRoot /opt/websites/mybestlap/public
+ErrorLog /var/log/apache2/error_mybestlapcom.log
+LogLevel warn
+CustomLog /var/log/apache2/access_mybestlap.com.log combined
+</code></p>
+<p>Depués sólo queda habilitar el módulo y el site, y reiniciar Apache</p>
+<p><code>sudo a2enmod passenger
+sudo a2ensite mybestlap.com
+sudo /etc/init.d/apache2 restart</code></p>
+<p>Y ya tenemos nuestra aplicación lista para salir a producción. Ahora queda lo más diver, implementarla :D. <em>Happy coding!</em></p>
+<p><span id="nota-1">(1)</span> También se puede instalar directamente una versión más moderna de Rubygems, pero prefería cubrir el caso descrito, que es el que yo hice y que tenía algo más de miga.</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/rails/">rails</a> <a rel="tag" href="/tag/passenger/">passenger</a> <a rel="tag" href="/tag/apache/">apache</a> <a rel="tag" href="/tag/mysql/">mysql</a> <a rel="tag" href="/tag/sqlite/">sqlite</a> <a rel="tag" href="/tag/rubygems/">rubygems</a> <a rel="tag" href="/tag/ruby/">ruby</a> <a rel="tag" href="/tag/debian/">debian</a> <a rel="tag" href="/tag/lenny/">lenny</a> <a rel="tag" href="/tag/mod_ruby/">mod_ruby</a></div></div></article><section id="comments"><h2>6 comentarios</h2><ol class="commentlist"><li id="li-comment-555"><article id="comment-555" class="comment"><header><a href="/2009/07/16/uninitialized-constant-applicationcontroller-en-ruby-on-rails/" rel="nofollow noopener noreferrer">uninitialized constant ApplicationController en Ruby on Rails at El blog de Deigote</a><a class="comment-date" href="#comment-555">2009-07-16 20:16:33</a> · pingback</header><div class="comment-body"><p>[...] Archivos             « Ruby On Rails + Passenger + Apache + MySQL + SQLite en Debian 5 [...]</p></div></article></li><li id="li-comment-557"><article id="comment-557" class="comment"><header><a href="http://www.eldemonionegro.com" rel="nofollow noopener noreferrer">kike</a><a class="comment-date" href="#comment-557">2009-07-17 09:44:14</a></header><div class="comment-body"><p>FYI
+http://trac.mybestlap.com/ -&gt; Internal Server Error</p></div></article></li><li id="li-comment-558"><article id="comment-558" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-558">2009-07-17 11:18:04</a></header><div class="comment-body"><p>Gracias por el aviso, estoy de limpieza y migración y creo que he borrado algo que no debía :oops: ... en cuanto tenga un rato lo arreglaré, no quiero perderme ni una sola colaboración, con la cantidad de gente que se une al proyecto cada día :cool: :!:</p></div></article></li><li id="li-comment-566"><article id="comment-566" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-566">2009-07-20 23:30:47</a></header><div class="comment-body"><p>Mientras migro, limpio, saco brillo y doy esplendor, he restaurado el Trac en <a href="http://tracmbl.deigote.com" rel="noopener noreferrer">otra localización</a>, con su correspondiente <a href="http://trac.mybestlap.com" rel="noopener noreferrer">redirección</a> para que no se rompa ningún link. Ya te puedes unir al proyecto, corre :!: :!: :!:</p>
+<p>:lol:</p></div></article></li><li id="li-comment-627"><article id="comment-627" class="comment"><header>mariaEugenia<a class="comment-date" href="#comment-627">2009-08-08 03:58:32</a></header><div class="comment-body"><p>muy buen resumen.!! y muy claro.!!
+felicitaciones y muchas gracias.
+:)</p></div></article></li><li id="li-comment-636"><article id="comment-636" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-636">2009-08-10 09:14:16</a></header><div class="comment-body"><p>Muchas gracias :) me alegro de que te ayudase a mi me vino muy bien tenerlo apuntado cuando tuve que reinstalar todo en otra máquina :D</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

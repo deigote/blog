@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Un pequeño script para chequear la conexión a internet · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2005/10/26/un-pequeno-script-para-chequear-la-conexion-a-internet/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-23"><div class="post-content"><h1 class="title">Un pequeño script para chequear la conexión a internet</h1><div class="top-meta"><time datetime="2005-10-26T13:10:00">October 26, 2005 at 13:10</time></div><div class="entry"><p>¡Pues eso mismo! más descriptivo no puedo ser, ¿no? Ultimamente me conecto mucho a la wifi de la <a title="Universidad Politécnica de Madrid" href="http://www.upm.es" rel="noopener noreferrer">UPM</a>, y ocurre que la autenticación para disponer de salida a internet se hace vía web y expira cada cierto tiempo (supongo que precisamente para evitar usos como el que yo le doy :-P), lo que hace que, si no estás usando internet de forma activa (es decir, si lo único que está usando internet en ese momento es un programa de, pongamos un ejemplo cualquiera, <abbr title="Peer To Peer">P2P</abbr>, :-P), no te enteres y desperdicies un valioso tiempo de conexión. Para solucionarlo he hecho un chorra-script de los míos, que hace que cada vez que te quedes sin conexión, lanze un aviso auditivo. De esta manera puedo cerrar la pantalla del portatil tranquilamente, estar a lo mío, y enterarme cada vez que pierdo la conexión. Aquí va:</p>
+<p><code>
+#!/bin/bash
+# check_inet_connection - Checks iteratively if we have internet connection
+#                         and alert if not
+# Requirements - Wav player
+# Diego Toharia
+
+# Variables (time in seconds)
+SITE=rediris.es
+PLAYER=esdplay
+SOUND=/usr/share/sounds/ding.wav
+TIME=10
+
+# Verify connection
+
+while [[ 0 ]]
+do
+  ping -c 2 $SITE &gt; /dev/null 2&gt; /dev/null || $PLAYER $SOUND
+  sleep $TIME
+done &amp;
+exit 0
+</code></p>
+<p>En mi caso, he puesto un intervalo muy corto entre cada vez que se verifica que disponemos de conexión. No obstante, para un uso más general se puede poner un minuto, por ejemplo. Así mismo, debeis especificar qué reproductor de archivos wav usais, y que sonido quereis que se reproduzca.  Yo tengo puesto que se ejecute al iniciar mi sesión de gnome, (ya sabeis, menú de &quot;inicio&quot; -&gt; sistema -&gt; preferencias -&gt; sesiones -&gt; Programas al inicio), por eso de que uso <abbr title="Enlightened Sound Daemon">esd</abbr>, pero también lo podeis poner al inicio del sistema, aunque entonces quedaría como:</p>
+<p><code>
+#!/bin/bash
+# check_inet_connection - Checks iteratively if we have internet connection
+#                         and alert if not
+# Requirements - Wav player
+# Diego Toharia
+
+# Variables (time in seconds)
+SITE=rediris.es
+PLAYER=esdplay
+SOUND=/usr/share/sounds/ding.wav
+TIME=10
+
+case &quot;$1&quot; in
+start|restart|force-reload|reload)
+  while [[ 0 ]]
+  do
+    ping -c 2 $SITE &gt; /dev/null 2&gt; /dev/null || $PLAYER $SOUND
+    sleep $TIME
+  done &amp;
+  ;;
+stop)
+  ;;
+*)
+  log_success_msg &quot;Usage: /etc/init.d/ntpdate {start|stop|restart|reload|force-reloa$  exit 1
+esac
+
+exit 0
+</code></p>
+<p>más o menos (habría que hacer algo en el <i>stop</i>, pero eso os lo dejo a vosotros ;-). Pues nada más.. ¡anda! ¡acaba de pitar, no tengo conexión! ¡Funciona! ¡Eureka! esto... nada más.</p>
+<p>Technorati Tags: <a href="http://technorati.com/tag/check+internet+connection" rel="noopener noreferrer">check internet connection</a></p></div></div></article><section id="comments"><h2>3 comentarios</h2><ol class="commentlist"><li id="li-comment-15"><article id="comment-15" class="comment"><header><a href="http://yoyo.com" rel="nofollow noopener noreferrer">Gaston</a><a class="comment-date" href="#comment-15">2008-04-09 18:16:21</a></header><div class="comment-body"><p>y para windows?</p></div></article></li><li id="li-comment-16"><article id="comment-16" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-16">2008-04-09 23:40:42</a></header><div class="comment-body"><p>¿Windows? ¿Qué es eso? :roll:</p></div></article></li><li id="li-comment-4255"><article id="comment-4255" class="comment"><header>JuanK<a class="comment-date" href="#comment-4255">2010-11-06 19:23:49</a></header><div class="comment-body"><p>Ah pss no seas payaso</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

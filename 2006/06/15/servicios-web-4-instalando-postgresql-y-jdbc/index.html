@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Servicios web (4): Instalando PostgreSQL y JDBC · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2006/06/15/servicios-web-4-instalando-postgresql-y-jdbc/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-86"><div class="post-content"><h1 class="title">Servicios web (4): Instalando PostgreSQL y JDBC</h1><div class="top-meta"><time datetime="2006-06-15T16:31:00">June 15, 2006 at 16:31</time></div><div class="entry"><p>Una vez <a href="/2006/06/12/servicios-web-3-desplegando-un-servicio-wdss/" rel="bookmark">dominado el tema de Axis y Tomcat</a>, toca poner en marcha una base de datos (lo siento Nelson, es lo que hay, incluso siendo Java el lenguaje a usar). ¿Porqué? Pues sencillamente porque cuando nuestro servicio web atienda a un cliente, deberá acceder a una base de datos (en la versión final, serán bases de datos distribuidas, pero hay que empezar poco a poco :-). El acceso a dicha base de datos se hará usando <a href="http://en.wikipedia.org/wiki/JDBC" rel="noopener noreferrer">JDBC</a>, y la base de datos a usar será <a href="http://www.postgresql.org" rel="noopener noreferrer">PostgreSQL</a> (quedaría bonito decir que la usamos porque es el gestor de bases de datos libre más avanzado del mundo, pero la explicación es más sencilla: el jefe lo quiso así :-).</p>
+<h3>Instalando PostgreSQL</h3>
+<p>Bueno, yo no sé que sistema operativo usarás tú, pero en mi caso (<a href="http://www.ubuntulinux.org" rel="noopener noreferrer">Ubuntu GNU/Linux</a>) fue tan sencillo como lo siguiente:
+<code># apt-get install postgresql-8.1</code>
+Esto instala el servidor y el cliente en modo texto (al final, el más útil, ya se sabe). PostgreSQL, por lo que he podido probar, tiene un sistema de usuarios &quot;mixto&quot;. Para usar el gestor, necesitas un usuario propio del gestor (no vale el de Unix), sin embargo si ese usuario coincide con el de Unix, te da por autenticado (un poco raro pero bueno, creo que se puede cambiar en el fichero <em>pg_hba.conf</em>). Por defecto, PostgreSQL crear en el sistema un usuario postgres, así como en el gestor de la base de datos. Este usuario tiene <em>login</em> desactivado, y no tiene contraseña en el gestor, así que deberíamos crearnos un usuario en el gestor para manejar nuestras bases de datos. Para ello, podemos hacer algo parecido a lo que sigue:
+<code>$ sudo su postgres
+$ createuser -P</code>
+Entramos como usuario postgres a través del usuario <em>root</em> y creamos un usario con su password correspondiente. Me parece una locura haber llamado al mandato <em>createuser</em> sin más (¿creerán que son la única aplicación del universo que tiene un sistema de usuarios?), pero luego comprobareis que no es el único mandato con un nombre demasiado &quot;universal&quot;. Por cierto que por defecto el acceso remoto esta deshabilitado. Como yo no lo necesito, no he tocado nada, pero basicamente es modificar <em>listen_addresses</em> en el fichero <em>postgresql.conf</em>. En cualquier caso podeis consultar <a href="http://www.postgresql.org/docs/8.1/interactive/index.html" rel="noopener noreferrer"> la documentación de PostgreSQL online</a>.</p>
+<h3>Trabajando con PostgreSQL</h3>
+<p>Una vez instalado PostgreSQL y teniendo nuestro usuario, lo primero que debemos hacer es es crear una base de datos para trabajar. Con el usuario que hemos creado, haremos algo parecido a lo siguiente:
+<code>$ createdb sdft
+$ psql sdft</code>
+Lo primero sirve para crear una base de datos (¿no podían haberlo llamado pgcreatedb o algo así?) con nombre sdft (en mi caso, estas son las siglas de la asignatura para la que debo hacer esta práctica), y lo segundo es el típico cliente en modo texto. Llegados a este punto entra en juego el SQL. Os recomiendo instalar el paquete de documentación de PostgreSQL para entrar en más detalles. Como supongo que a nadie le gusta mucho los clientes en modo texto (¡si son geniales!), he probado <em>pgadmin3</em> y <em>phppgadmin</em>. El primero es una aplicación de escritorio. Supongo que es completa y tal, pero no me gusta, no me siento cómodo. Ultimamente donde me siento más cómodo trabajando (a parte de la terminal) es sobre el navegador, y precisamente la segunda aplicación es administración vía web. Yo me he quedado con esta (para gustos colores), para la que he hecho lo siguiente:
+<code>$ sudo apt-get install phppgadmin
+$ sudo ln -s /usr/share/phppgadmin/ /var/www/
+$ firefox localhost/phppgadmin</code></p>
+<h3>Instalando JDBC</h3>
+<p>Nuevamente, en Ubuntu fue una sencillísima tarea:
+<code>$ apt-cache search jdbc postgre | grep -i jdbc
+libpg-java - Java database (JDBC) driver for PostgreSQL
+libpgjava - Java database (JDBC) driver for PostgreSQL - transitional package
+$ sudo apt-get install libpg-java</code>
+Además, debemos asegurarnos de que nuestro <em>classpath</em> está al corriente de la instalación, y fijarnos en que nuestra base de datos esté codificada en <em>Unicode</em>. En Ubuntu (supongo que en otros ocurrirá lo mismo), lo segundo se hizo por defecto, mientras que el classpath hay que hacerlo de la forma habitual de cada uno.</p>
+<h3>Creando un programa en Java que acceda a PostgreSQL mediante JDBC</h3>
+<p>Bueno, pues una vez que tenemos PostgreSQL y JDBC instalados, no queda más que crear un programa que lo pruebe. Para ello he creado una tabla <em>prueba</em> con un campo de tipo entero, y he insertado algunos valores. Una vez hecho esto, toca programar. Primero, importamos lo que necesitamos, damos nombre a la clase, y decidimos qué vamos a hacer. En mi caso, simplemente me conectaré a la base de datos y haré la sentencia:
+<code>SELECT * FROM prueba</code>
+Además, pasaré como parámetros al programa el usuario y el password para conectar con la base de datos. Por lo tanto:</p>
+<pre class="brush:bash">import java.sql.*;
+
+class Prueba {
+
+ public static void main (String args[]) {
+  // Comprobamos que nos han pasado el user y el password
+  if (args.length != 2) {
+   System.out.println(&quot;Error: prueba  &quot;);
+   System.exit(1);
+  }
+</pre>
+<p>Lo primero que debemos hacer es cargar el driver JDBC. Podemos hacerlo en la terminal, en tiempo de ejecución (pasándole a <em>java</em> el argumento <em>-Djdbc.drivers=org.postgresql.Driver</em>), lo cual es muy cómodo si queremos usar nuestro código fuente con distintas bases de datos, o directamente en el código fuente, algo como lo que sigue:</p>
+<pre class="brush:bash">  // Cargamos el driver para postgresql
+  try {
+   Class.forName(&quot;org.postgresql.Driver&quot;);
+  } catch (ClassNotFoundException e1) {
+   System.out.print(&quot;Prueba (cargando driver): &quot;);
+   e1.getMessage(); e1.printStackTrace(); System.exit(1);
+  }
+</pre>
+<p>A continuación debemos conectar con la base de datos. Existen varias formas de hacerlo, la más sencilla es la siguiente:
+<code>   Connection db = DriverManager.getConnection
+    (&quot;jdbc:postgresql://localhost:5432/sdft&quot;, args[0], args[1]);&lt;/pre&gt;
+Donde el primer parámetro es la base de datos (en el formato &lt;em&gt;driver:gestor://host:puerto/base_de_datos&lt;/em&gt;, pudiendo ignorar el host y el puerto para que queden con valor por defecto &lt;em&gt;localhost&lt;/em&gt; y &lt;em&gt;5423&lt;/em&gt;), el segundo el usuario y el tercero el password. Existen otras maneras para conectarse forzando unas determinadas propiedades, pero de momento no lo necesito. Lo siguiente es hacer la consulta:
+&lt;pre class=&quot;brush:bash&quot;&gt;   Statement st = db.createStatement();
+   ResultSet rs = st.executeQuery(&quot;SELECT * FROM prueba&quot;);&lt;/pre&gt;
+Esta forma de hacerlo nos devuelve el resultado en la variable &lt;em&gt;rs&lt;/em&gt;, haciéndolo &quot;de golpe&quot;, es decir, trayéndose todos los datos directamente. Tenemos la posibilidad de hacerlo como un cursor, de tal manera que los datos vinieran en conjuntos del tamaño especificado, sería algo como:
+&lt;pre class=&quot;brush:bash&quot;&gt;   db.setAutoCommit(false);
+   Statement st = conn.createStatement();
+   st.setFetchSize(5);
+   ResultSet rs = st.executeQuery(&quot;SELECT * FROM mytable&quot;)
+&lt;/pre&gt;
+Por último, accedemos a los datos según el tipo que sea y su posición en la tabla.
+&lt;pre class=&quot;brush:bash&quot;&gt;   // Consultamos los datos devueltos
+   for (int i = 1; rs.next(); i++) {
+    System.out.print(&quot;En la columna &quot; + i + &quot; tenemos un &quot;);
+    System.out.println(rs.getInt(1));
+   }
+   // Cerramos la peticion y los datos
+   rs.close();
+   st.close();
+  } catch (Exception e) {
+   System.out.print(&quot;Prueba (accediento a la base de datos): &quot;);
+   e.getMessage(); e.printStackTrace(); System.exit(1);
+  }
+ }
+}
+&lt;/pre&gt;
+Al terminar, además, cerramos la petición y los datos devueltos por la misma. A la hora de compilar este programa, es tan sencillo como:
+&lt;code&gt;$ javac Prueba.java</code>
+Mientras que para ejecutarlo, tendremos que tener en cuenta el classpath:
+<code>$ java -cp .:/usr/share/java/postgresql.jar Prueba usuario password</code>
+Si todo va bien, obtendremos un resultado parecido a esto:
+<code>En la columna 1 tenemos un 1
+En la columna 2 tenemos un 2</code>
+Lo cual, evidentemente, no es nada del otro jueves :-). Pero lo importante es que ya tenemos nuestro PostgreSQL funcionando y un ejemplo de Java con JDBC del que ir tirando.
+<br>
+<strong>Actualizo</strong> No tiene mucho que ver con el tema, pero si quereis no moriros de asco con el maldito Axis de los demonios cuando useis un servicio web que utilice el driver JDBC, debeis copiar las librerías del driver (suelen estar en <em>/usr/share/java</em>) al directorio <em>$CATALINA_HOME/webapps/axis/WEB-INF/lib</em>. Si no, Axis morirá sin dejar ninguna pista de la causa, lo que es, sin duda, el mayor tedio al que me he enfrentado hasta ahora con los servicios web.
+<br>
+Precede: <a href="/2006/06/12/servicios-web-3-desplegando-un-servicio-wdss/" rel="bookmark">Servicios web (3): Desplegando un servicio WDSS</a>
+Continua: <a href="/2006/06/16/servicios-web-5-poniendo-eclipse-a-punto/" rel="bookmark">Servicios web (5): Poniendo Eclipse a punto</a>
+
+ Technorati Tags: <a href="http://technorati.com/tag/postgresql" rel="noopener noreferrer">postgresql</a> <a href="http://technorati.com/tag/jdbc" rel="noopener noreferrer">JDBC</a> <a href="http://technorati.com/tag/jdbc" rel="noopener noreferrer">Java</a></p></div></div></article><section id="comments"><h2>1 comentarios</h2><ol class="commentlist"><li id="li-comment-55"><article id="comment-55" class="comment"><header><a href="http://14600.info/" rel="nofollow noopener noreferrer">tolikimer</a><a class="comment-date" href="#comment-55">2007-08-21 18:17:19</a></header><div class="comment-body"><p>Hello</p>
+<p>Hi! Good site, and realy has more information! I bookmark your site, best greetings and Good Luck!</p>
+<p>G&#x27;night</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grails - publish a plugin in a self-hosted maven repository · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2013/06/10/grails-publish-a-plugin-in-a-self-hosted-maven-repository/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-771"><div class="post-content"><h1 class="title">Grails - publish a plugin in a self-hosted maven repository</h1><div class="top-meta"><time datetime="2013-06-10T10:08:28">June 10, 2013 at 10:08</time></div><div class="entry"><h3>Context and motivations</h3>
+<p>Since a few versions ago, grails includes the possibility of packaging your plugin as an old good JAR file. This can be done by using the <em>--binary</em> option:</p>
+<pre class="brush:bash">
+grails-timestamped $ grails package-plugin --binary
+Picked up JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF8 -Xmx2048m -Xms256m -XX:PermSize=512M -XX:MaxPermSize=2048M
+| Packaging Grails application.....
+| Plugin packaged grails-plugin-timestamped-0.3.jar
+grails-timestamped $ ls target/*.jar
+target/grails-plugin-timestamped-0.3.jar
+</pre>
+<p>This allows a developer to publish closed plugins (as with the traditional packaging, installing a plugin means that you&#x27;ll get the source code in your $HOME/.grails) and to gain some speed in compiling / deployment operations, since the plugin doesn&#x27;t need to be compiled. Another benefit that I&#x27;ve not seen mentioned anywhere is that this allows a plugin to provide AST transforms that can be used by other plugins (as, for example, the <a href="http://grails.org/plugins/timestamped" rel="noopener noreferrer">timestamped plugin</a> does). The reason is that an AST transform needs to be available at compile time, so if you compile it in the same &quot;compilation execution&quot; as the classes where it&#x27;s been applied, it won&#x27;t be able to do its work, and all plugins are compiled in the same &quot;compilation execution&quot; (but not in the same &quot;compilation execution&quot; as the main project, being that the reason why the AST transform will work in the project).</p>
+<p>There is a problem with the binary packaging though, and is that right now the <a href="http://grails.1312388.n4.nabble.com/publishing-binary-plugins-td3945504.html" rel="noopener noreferrer">grails plugins official portal doesn&#x27;t support it</a>. You have then to publish it to a maven repo and add it as a maven dependency. Too much work? Not really!</p>
+<h3>Grails Plugin Maven Deployer</h3>
+<p>I created a small scripting tool that can create a maven repo structure from a grails plugin. You can just put that structure in any webserver (or even Github or Github pages), and you are ready to go. The <a href="https://github.com/deigote/grails-plugin-maven-deployer" rel="noopener noreferrer">Grails Plugin Maven Deployer can be found in Github</a>, and this is an example of using it to publish the <a href="http://grails.org/plugins/timestamped" rel="noopener noreferrer">timestamped grails plugin</a>:</p>
+<p><strong>Prepare a temp directory with the plugin and the deployer for a demo:</strong></p>
+<pre class="brush:bash">
+$ mkdir grails-plugin-maven-deployer-demo &amp;&amp; cd grails-plugin-maven-deployer-demo
+$ mkdir -p  maven/releases/
+$ git clone https://github.com/deigote/grails-timestamped
+$ git clone https://github.com/deigote/grails-plugin-maven-deployer
+</pre>
+<p><strong>Using the deployer:</strong></p>
+<pre class="brush:bash">
+$ grails-plugin-maven-deployer/deploy.sh grails-timestamped/ com.deigote.grails-plugins timestamped maven/releases/
+$ ls -R maven/releases/
+</pre>
+<p>If everything goes well (if not, <a href="https://github.com/deigote/grails-plugin-maven-deployer/issues" rel="noopener noreferrer">open an issue</a> and I&#x27;ll try to help :-D), you&#x27;ll see a maven repo in the <strong>maven/releases</strong> (the destination directory passed as the fourth) for the artifact <strong>timestamped</strong> (the plugin name, passed as third argument to the script) and the group id <strong>com.deigote.grails-plugins</strong> (passed as second argument to the script). The first argument is, of course, the path to the plugin to publish :-D .</p>
+<p>Then you just can publish the destination directory in any webserver and include it as a dependency. For example, <a href="https://github.com/deigote/deigote.github.io/tree/master/grails-timestamped/maven" rel="noopener noreferrer">I published the maven/releases/ in Github Pages</a>, which allows me to reach it by including the following in the project&#x27;s BuildConfig.groovy:</p>
+<pre class="brush:groovy">
+dependencies {
+   ...
+   compile &#x27;com.deigote.grails-plugins:timestamped:0.3&#x27;
+}
+
+repositories {
+   inherits true
+   mavenRepo &#x27;http://deigote.github.io/grails-timestamped/maven/releases/&#x27;
+   ...
+}
+</pre></div><div class="tags_list">Tags: <a rel="tag" href="/tag/groovy/">groovy</a> <a rel="tag" href="/tag/grails/">grails</a> <a rel="tag" href="/tag/programming/">programming</a> <a rel="tag" href="/tag/sysadmin/">sysadmin</a> <a rel="tag" href="/tag/deployment/">deployment</a> <a rel="tag" href="/tag/maven/">maven</a> <a rel="tag" href="/tag/dependencies/">dependencies</a> <a rel="tag" href="/tag/plugin/">plugin</a> <a rel="tag" href="/tag/binary/">binary</a></div></div></article><section id="comments"><h2>0 comentarios</h2><ol class="commentlist"></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

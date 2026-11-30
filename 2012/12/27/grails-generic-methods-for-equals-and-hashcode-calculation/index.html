@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grails - generic methods for equals and hashCode calculation · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2012/12/27/grails-generic-methods-for-equals-and-hashcode-calculation/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-725"><div class="post-content"><h1 class="title">Grails - generic methods for equals and hashCode calculation</h1><div class="top-meta"><time datetime="2012-12-27T23:11:38">December 27, 2012 at 23:11</time></div><div class="entry"><p>In modern versions of Grails, you can use the Groovy annotation <a href="http://groovy.codehaus.org/api/index.html?groovy/transform/EqualsAndHashCode.html" rel="noopener noreferrer">EqualsAndHashCode</a> for generating the <em>equals</em> and <em>hashCode</em> methods of your domain classes using an AST transformation, but if you are in any 1.x.x Grails version (that uses a Groovy version prior to 1.8.0), you won&#x27;t be able to use this.</p>
+<p>I&#x27;ve seen tons of duplicated code (Tolkien fans :-D would refer to it as &quot;The Programmers Bane&quot;) in the projects I&#x27;ve worked for <em>hashCode</em> and <em>equals</em> methods, even in the ones that use the Apache Commons helpers (<a href="http://commons.apache.org/lang/api-2.5/org/apache/commons/lang/builder/EqualsBuilder.html" rel="noopener noreferrer">EqualsBuilder</a> and <a href="http://commons.apache.org/lang/api-2.5/org/apache/commons/lang/builder/HashCodeBuilder.html" rel="noopener noreferrer">HashCodeBuilder</a>), so I decided to post a pair of methods that I usually use to work out this problem:</p>
+<pre class="brush:groovy">
+import org.apache.commons.lang.builder.EqualsBuilder
+import org.apache.commons.lang.builder.HashCodeBuilder
+class DomainClassUtils {
+	...
+	static boolean equals(Object one, Object another) {
+		one != null &amp;&amp; another != null &amp;&amp; 
+		((obj.respondsTo(&#x27;instanceOf&#x27;) &amp;&amp; obj.instanceOf(this.getClass())) || 
+		 this.getClass().isInstance(obj)) &amp;&amp; 
+		(one.is(another) || 
+		 one.getClass().equalsProperties.inject(new EqualsBuilder()) {
+			builder, property -&gt;
+			builder.append(one[property], another[property])
+		}.isEquals())
+	}
+	
+	static int hashCode(Object one) {
+		one.getClass().equalsProperties.inject(new HashCodeBuilder()) {
+			builder, property -&gt;
+			builder.append(this[property])
+		}.toHashCode()
+	}
+}
+</pre>
+<p>This methods will calculate equals and hashcode for domain class objects (note the use of the <a href="http://grails.org/doc/latest/ref/Domain%20Classes/instanceOf.html" rel="noopener noreferrer">instanceOf </a> method if available) that declares a static property named <em>equalsProperties</em>. For example:</p>
+<pre class="brush:groovy">
+import DomainClassUtils
+
+class SomeDomainClass {
+	Integer someProperty
+	String anotherProperty
+	AnotherDomainClass andAnotherProperty
+
+	static equalsProperties = [&#x27;someProperty&#x27;, &#x27;andAnotherProperty&#x27;]
+
+	boolean equals(Object obj) {
+		DomainClassUtils.equals(this, obj)
+	}
+
+	int hashCode() {
+		DomainClassUtils.hashCode(this)
+	}
+}
+</pre>
+<p>This still involves duplicating the DomainClassUtils method invokations code, but this can be easily avoided injecting the methods using your prefered mechanism (in increasing order of preference, I could list the following ones: inheritance, composition, metaprogramming, category/mixin transformation, your custom AST transformation).</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/grails/">grails</a> <a rel="tag" href="/tag/equals/">equals</a> <a rel="tag" href="/tag/hashcode/">hashcode</a> <a rel="tag" href="/tag/programming/">programming</a> <a rel="tag" href="/tag/groovy/">groovy</a></div></div></article><section id="comments"><h2>3 comentarios</h2><ol class="commentlist"><li id="li-comment-23469"><article id="comment-23469" class="comment"><header><a href="http://www.luca-canducci.com/2013/01/questa-settimana-in-grails-2012-52/" rel="nofollow noopener noreferrer">Questa settimana in Grails (2012-52) - luca-canducci.com - Il blog di Luca Canducci: notizie, tips e nuove tecnologie dal mondo dell’IT.</a><a class="comment-date" href="#comment-23469">2013-01-01 21:24:44</a> · pingback</header><div class="comment-body"><p>[...] Grails: generic methods for equals and hashCode calculation [...]</p></div></article></li><li id="li-comment-23473"><article id="comment-23473" class="comment"><header><a href="https://burtbeckwith.com/blog/?p=1760" rel="nofollow noopener noreferrer">An Army of Solipsists &amp;raquo; Blog Archive &amp;raquo; This Week in Grails (2012-52)</a><a class="comment-date" href="#comment-23473">2013-01-02 18:38:54</a> · pingback</header><div class="comment-body"><p>[...] Grails: generic methods for equals and hashCode calculation [...]</p></div></article></li><li id="li-comment-23474"><article id="comment-23474" class="comment"><header><a href="http://nevadajug.org/?p=128" rel="nofollow noopener noreferrer">This Week in Grails (2012-52) | Nevada Java User Group</a><a class="comment-date" href="#comment-23474">2013-01-03 03:28:29</a> · pingback</header><div class="comment-body"><p>[...] Grails: generic methods for equals and hashCode calculation [...]</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

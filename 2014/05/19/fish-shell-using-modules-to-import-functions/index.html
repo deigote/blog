@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fish shell - using modules to import functions · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2014/05/19/fish-shell-using-modules-to-import-functions/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-850"><div class="post-content"><h1 class="title">Fish shell - using modules to import functions</h1><div class="top-meta"><time datetime="2014-05-19T19:59:42">May 19, 2014 at 19:59</time></div><div class="entry"><p>I recently decided to give <strong><a href="http://fishshell.com/" rel="noopener noreferrer">fish shell</a></strong> a try. I&#x27;ve always been reluctant to change my shell: <em>bash</em> has certainly its flaws, but it is widely spread. But lately I&#x27;m trying to go easier on embracing new things, since my natural approach is to be (extremely) skeptical about them (although the main reason to start using fish was its funny webpage, to be honest :-D ).</p>
+<p>So far the experience has been pretty satisfiying (the documentation is a bit poor, but it&#x27;s expected in a your project like this), but one of the weakest points of <em>bash</em>, in my opinion, is the lack of a &quot;dependencies&quot; manager, and it seems that <em>fish</em> lacks that feature too. A shell always comes with a scripting language, but is like if the people behind these languages wouldn&#x27;t take them seriously. &quot;Meh, is <em>just for scripts</em>... why complicate them with dependencies?&quot; Well, scripts are extremely powerful and repeating code is <strong>The Programmer&#x27;s Bane</strong> :lol: , so I think it would be great to have a mechanism to easily &quot;include libraries&quot; in your config file.</p>
+<p>Since I&#x27;m trying to be less reluctant to new, non standard things :-D , I decided to start using a custom mechanism in <em>fish</em>, which so far I&#x27;ve found to work out fine. Original as I am, I called it <strong>fish-modules</strong> :-D .</p>
+<h3>Getting fish-modules</h3>
+<p>The first step is to clone <strong><a href="https://github.com/deigote/fish-modules" rel="noopener noreferrer">the fish-modules project</a></strong>. It can be put anywhere you prefer. In my case, I found convenient to add it as a submodule of my fish config repository, which was already a git project. <em>/usr/local/</em> or <em>$HOME/local</em> could be suitable choices as well.</p>
+<figure class="code-snippet"><figcaption><a href="https://gist.github.com/deigote/11dc7341b0bdd915d240" rel="noopener noreferrer">add-fish-modules-as-git-submodule.sh</a></figcaption><pre>cd $HOME/.config/fish
+git submodule add git@github.com:deigote/fish-modules.git fish-modules
+git ci fish-modules .gitmodules -m &#x27;Added fish-modules as a submodule for convenience&#x27;</pre></figure>
+<h3>Creating the modules</h3>
+<p>Creating a module is as easy as creating a git repository with a directory functions and, optionally, a directory completions. Using the same conventions defined by the fish shell, the former can contain files where functions are defined (in a one-per-file basis), and the latter will be used to define the auto-completions of those functions. An example of a module would be <strong><a href="https://github.com/deigote/gh-issues-flow" rel="noopener noreferrer">the gh-issue flow fish module</a>.
+
+<h3>Defining the modules as dependencies</h3>
+
+The first step would be to create a file in fish home (defaults to $HOME/.config/fish) called <strong>modules_config.fish</strong>. Each module would consists on a call to the implicit function <strong>module</strong> followed by the <strong>git repository route</strong>, the relative <strong>path</strong> and, optionally, the <strong>branch</strong> to use (defaults to master). An example of a possible modules config file is:
+
+<figure class="code-snippet"><figcaption><a href="https://gist.github.com/deigote/9744dd444e9f5f35ca74" rel="noopener noreferrer">modules_config.fish</a></figcaption><pre>module &quot;git@github.com:deigote/fish-common.git&quot; fish-common
+module &quot;git@github.com:deigote/gh-issues-flow.git&quot; gh-issues-flow</pre></figure>
+
+<h3>Updating the modules</h3>
+
+Once your modules are defined, and assuming you have fish-modules in $HOME/.config/fish/fish-modules, you can init or update them using the command:
+
+<figure class="code-snippet"><figcaption><a href="https://gist.github.com/deigote/b8bcb1886db1ea6fb42a" rel="noopener noreferrer">update-fish-modules.sh</a></figcaption><pre>~/.config/fish/fish-modules/update_modules.fish</pre></figure>
+
+This will create the directory modules and will clone each specified module inside of it. Next time you invoke it, it will just perform a pull.
+
+<h3>Making the modules accesible in your shell</h3>
+
+Last step is having the functions and completions accesible in each fish shell you open. Assuming again that you have fish-modules in $HOME/.config/fish/fish-modules, that is as easy as adding the following line to your <strong>$HOME/.config/fish/config.fish</strong> :
+
+<figure class="code-snippet"><figcaption><a href="https://gist.github.com/deigote/04c10812314b95e97adf" rel="noopener noreferrer">config.fish</a></figcaption><pre># Some other fish configuration goes here
+
+# Fish modules
+source $HOME/.config/fish/fish-modules/add_modules_to_path.fish</pre></figure>
+
+If everything goes as expected, when opening a new terminal you will be able to use all the modules functions. An easy way to check if that&#x27;s the case is to echo the <strong>$fish_function_path</strong> to see if each module functions path is defined.
+
+<h3>Future</h3>
+
+I&#x27;d like to support dependencies definitions in the modules themselves, but I didn&#x27;t have the time yet. Other than that, I think this mechanism is simple enough and can encourage fish users to share their magic without having to share the whole fish configuration folder (which is not only painful in terms of merging, but can also have privacy issues). 
+
+But I also think it would be very neat to have something similar out of the box: it would be <strong>optional</strong> to have, <strong>simple</strong> to use and it would <strong>not add extra grammar</strong>.
+
+
+
+
+
+
+
+
+</strong></p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/fish/">fish</a> <a rel="tag" href="/tag/shell/">shell</a> <a rel="tag" href="/tag/command/">command</a> <a rel="tag" href="/tag/command-line/">command line</a> <a rel="tag" href="/tag/cli/">cli</a> <a rel="tag" href="/tag/scripting/">scripting</a> <a rel="tag" href="/tag/programming/">programming</a> <a rel="tag" href="/tag/modules/">modules</a> <a rel="tag" href="/tag/dependencies/">dependencies</a> <a rel="tag" href="/tag/bash/">bash</a> <a rel="tag" href="/tag/script/">script</a> <a rel="tag" href="/tag/unix/">unix</a></div></div></article><section id="comments"><h2>0 comentarios</h2><ol class="commentlist"></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

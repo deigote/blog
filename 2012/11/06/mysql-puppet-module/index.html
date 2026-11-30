@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MySQL Puppet module · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2012/11/06/mysql-puppet-module/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-595"><div class="post-content"><h1 class="title">MySQL Puppet module</h1><div class="top-meta"><time datetime="2012-11-06T10:36:26">November 6, 2012 at 10:36</time></div><div class="entry"><p><span class="info">This is an english version of <a href="http://mindfood.osoco.es/index.php/modulo-de-puppet-para-mysql/" rel="noopener noreferrer">the post I published in Mindfood in Spanish</a>.</span></p>
+<p>Carrying on with the <a href="/2012/10/29/puppet-git-and-subversion-modules/#about-puppet" rel="bookmark">Puppet modules</a> that we have published on <a title="OSOCO&#x27;s Github" href="http://github.com/osoco" rel="noopener noreferrer">OSOCO&#x27;s Github account</a>, today I&#x27;ll describe the <a title="Puppet MySQL module" href="https://github.com/osoco/puppet-mysql" rel="noopener noreferrer">Puppet MySQL module</a>, which I have found to be one of the most useful when creating our infrastructures :-) .</p>
+<p>There are tons of Mysql modules out there, but the ones I tried before creating one ourselves were too powerful, hence too complex and with lots of dependencies. In this case, I wanted to aim for exactly the opposite: a simple module that just works for doing the most common MySQL tasks: install, set root password, create databases and grant user with access to them.</p>
+<p>So, for using the module you just have to add it to your modules (we use <a href="https://github.com/rodjek/librarian-puppet" rel="noopener noreferrer">Puppet Librarian</a> for dependencies management) and declare the resources that you need. The following example shows our MySQL configuration for the node that is responsible of hosting Jenkins:</p>
+<pre class="brush:ruby">
+class ci_mysql {
+
+    mysql::database { &#x27;someProjectTestDB&#x27;: }
+    mysql::database { &#x27;anotherProjectTestDB&#x27;: }
+
+    $test_user_name = &#x27;test&#x27;
+    $test_user_pwd = &#x27;test&#x27;
+
+    mysql::user { &#x27;someProjectTestDB-test-user&#x27;:
+        user =&gt; &quot;$test_user_name&quot;,
+        password =&gt; &quot;$test_user_pwd&quot;,
+        database =&gt; &#x27;someProjectTestDB&#x27;,
+        host =&gt; &#x27;%&#x27;
+    }
+
+    mysql::user { &#x27;anotherProjectTestDB-test-user&#x27;:
+        user =&gt; &quot;$test_user_name&quot;,
+        password =&gt; &quot;$test_user_pwd&quot;,
+        database =&gt; &#x27;anotherProjectTestDB&#x27;,
+        host =&gt; &#x27;%&#x27;
+    }
+
+    mysql::user { &#x27;anotherProjectTestDB-readonly-user&#x27;:
+        user =&gt; &#x27;readonlyuser&#x27;,
+        password =&gt; &#x27;readonlyuser&#x27;,
+        database =&gt; &#x27;anotherProjectTestDB&#x27;,
+        privileges =&gt; &#x27;SELECT&#x27;
+    }
+}
+</pre>
+<p>Just like that, MySQL server will be installed and launch as a service. Also, two databases will be created (someProjectTestDB and anotherProjectTestDB) with a full privileged user (test). Last, readonlyuser user will have access to anotherProjectTestDB, but will only be able to perform select queries. Plain and easy :-) .</p>
+<p>The class can also configured with the following optional parameters:</p>
+<pre class="brush:ruby">class ci_mysql {
+   class { &quot;mysql::install&quot;:
+      version =&gt; &quot;5.1.61-0+squeeze1&quot;,
+      root_pwd =&gt; &quot;myFancyRootPassword&quot;,
+      data_dir =&gt; &quot;/mnt/mysql/datadir&quot;,
+   }   
+   ...
+}
+</pre>
+<p>That way, you can specify the MySQL version, the root password and the data dir where the data will be put. Last, but not least, this module has been tested in both our <strong>Debian</strong> and <strong>Gentoo</strong> servers (so it should work also with Ubuntu).</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/mysql/">mysql</a> <a rel="tag" href="/tag/puppet/">puppet</a> <a rel="tag" href="/tag/module/">module</a> <a rel="tag" href="/tag/sysadmin/">sysadmin</a> <a rel="tag" href="/tag/devops/">devops</a> <a rel="tag" href="/tag/github/">github</a> <a rel="tag" href="/tag/opensource/">opensource</a> <a rel="tag" href="/tag/debian/">debian</a> <a rel="tag" href="/tag/gentoo/">gentoo</a></div></div></article><section id="comments"><h2>1 comentarios</h2><ol class="commentlist"><li id="li-comment-23451"><article id="comment-23451" class="comment"><header><a href="http://mindfood.osoco.es/index.php/modulo-de-puppet-para-mysql/" rel="nofollow noopener noreferrer">Módulo de Puppet para MySQL | Mindfood</a><a class="comment-date" href="#comment-23451">2012-11-06 11:02:30</a> · pingback</header><div class="comment-body"><p>[...] esta entrada también la publiqué en inglés en mi blog. If you are an english reader, you may want to check [...]</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

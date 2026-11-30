@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Subversion desde Apache usando virtual hosts y locations · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2009/07/17/subversion-desde-apache-usando-virtual-hosts-y-locations/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-377"><div class="post-content"><h1 class="title">Subversion desde Apache usando virtual hosts y locations</h1><div class="top-meta"><time datetime="2009-07-17T14:41:57">July 17, 2009 at 14:41</time></div><div class="entry"><p>Aunque hay bastantes guías que cubren cómo configurar un <a href="http://es.wikipedia.org/wiki/WebDAV" rel="noopener noreferrer">WebDAV</a> para acceder a un repositorio Subversion mediante HTTP usando el servidor Apache, aquí os presento la mía, en la que configuro el acceso a un conjunto de repositorios usando un <em>virtual host</em> y distintas <em>locations</em> (es decir, es una guía más con la configuración que a mi más me gusta :D ).</p>
+<p>Lo primero que debemos hacer es asegurarnos de que tenemos el módulo adecuado. En Debian, por ejemplo, podemos buscarlo e instalarlo si es necesario usando los siguientes mandatos:</p>
+<p><code>$ aptitude search apache subversion  | grep svn
+# aptitude install libapache2-svn</code></p>
+<p>Además, deberemos asegurarnos de que Apache habilita el módulo, lo cual, nuevamente en Debian, es trivial gracias a la buena organización que tiene de la configuración de Apache:</p>
+<p><code>$ a2enmod dav_svn
+# /etc/init.d/apache2 restart
+</code></p>
+<p>El siguiente paso es crear un repositorio Subversion. Lo habitual es crear uno por proyecto, aunque en mi caso no lo hago así exactamente. Por ejemplo, tengo un repositorio al que llamo <em>personal</em> en el que tengo mi CV, algunas prácticas y cosas pequeñas en las que es más que improbable que participe nadie más que yo. Depende del criterio de cada uno (por ejemplo, a mi siempre me resulta tentador tener un único respositorio para todo, y a la hora de hacer el <em>checkout</em>, hacerlo con ruta relativa al proyecto que necesito), pero recordad que los usuarios, contraseñas y permisos serán <strong>los mismos para todo un repositorio</strong>. La creación del repositorio la hacemos con los mandatos:</p>
+<p><code>$ mkdir -p /opt/svn/&lt;em&gt;nombre_del_repositorio&lt;/em&gt;/
+$ svnadmin create /opt/svn/&lt;em&gt;nombre_del_repositorio&lt;/em&gt;/repo</code></p>
+<p>Podemos verificar que funciona intentando hacer un <em>checkout</em>:</p>
+<p><code>$ svn co file:////opt/svn/&lt;em&gt;nombre_del_repositorio&lt;/em&gt;/repo /tmp/</code></p>
+<p>Por último, creamos los usuarios y passwords del repositorio:</p>
+<p><code>$ mkdir -p /opt/svn/&lt;em&gt;nombre_del_repositorio&lt;/em&gt;/passwords/
+$ htpasswd -c /opt/svn/&lt;em&gt;nombre_del_repositorio&lt;/em&gt;/passwords/.htpasswd &lt;em&gt;usuario&lt;/em&gt;</code></p>
+<p>Y procedemos a crear el fichero de configuración del virtual host de Apache. En el ejemplo, lo voy a hacer para dos repositorios, uno llamado personal y otro llamado público, suponiendo que quiera acceder a ambos a través del mismo dominio (<em>svn.deigote.com</em>) pero con distintas localizaciones (<em>/personal</em> y <em>/publico</em>):</p>
+<pre class="brush:bash">&lt;VirtualHost *:80&gt;
+   ServerName svn.deigote.com
+   DocumentRoot /opt/websites/svn.deigote.com
+</pre>
+<p>Como véis, definimos un <em>virtual host</em> para el dominio elegido, y le asignamos un docroot, en el que podríamos poner una página de inicio o incluso vacía (para que si alguien entra directamente en el dominio, no vea el clásico <em>It works!</em> situado en /var/www :D )<a title="Error svn propfind 301 moved permanently" href="#nota_propfind_301" rel="bookmark">(1)</a>.</p>
+<p>A partir de aquí, para cada localización (<em>personal</em> y <em>publico</em>) establecemos que es un WebDAV de tipo Subversion, e indicamos la ruta del repositorio y del fichero de passwords, tanto para el repositorio personal:</p>
+<pre class="brush:bash">   &lt;Location &quot;/personal&quot; &gt;
+     DAV svn
+     SVNPath /opt/svn/personal/repo
+
+     AuthType Basic
+     AuthName &quot;SVN Deigote - Personal&quot;
+     AuthUserFile /opt/svn/personal/passwords/.htpasswd
+     Require valid-user
+
+     Order deny,allow
+     Deny from all
+     Allow from unaipdeconfianza.com
+   &lt;/Location&gt;
+</pre>
+<p>como para el repositorio público:</p>
+<pre class="brush:bash">
+   &lt;Location &quot;/publico&quot; &gt;
+     DAV svn
+     SVNPath /opt/svn/publico/repo
+
+     AuthType Basic
+     AuthName &quot;SVN Deigote - Publico&quot;
+     AuthUserFile /opt/svn/publico/passwords/.htpasswd
+     &lt;LimitExcept GET PROPFIND OPTIONS REPORT&gt;
+       Require valid-user
+     &lt;/LimitExcept&gt;
+   &lt;/Location&gt;
+</pre>
+<p>Podemos ver un par de diferencias. Mientras que el repositorio personal pide un usuario válido para todos los casos (es decir, un usuario definido en el fichero de passwords), el repositorio público especifica que necesita un usuario válido excepto para algunas acciones. Básicamente, son el conjunto de acciones que permiten lectura y navegación por el repositorio. De esta manera, todo el mundo podrá <em>ver</em> (acciones checkout, update, etcétera) pero sólo los usuarios válidos podrán <em>escribir</em> (acción commit, add, etcétera) <a href="#nota_mod_authz" rel="bookmark">(2)</a></p>
+<p>La otra diferencia es que el repositorio personal tiene una sección que especifica que el acceso es denegado para todos, y admitido para una ip o nombre de dominio. Esto te garantiza que la persona que accede a tu repositorio lo está haciendo desde una IP de tu confianza, aumentando ligeramente la <s>paranoia</s> seguridad.</p>
+<p>Añadir que el directorio raiz (<em>/</em>) es un <em>location</em> válido, por lo que podemos configurar un único repositorio para el dominio, aunque sería equivalente a poner dicha configuración directamente en el contexto del <em>virtual host</em> en vez de en el del <em>location</em>.</p>
+<p>Añadiendo la información de logs y demás, el fichero de virtual host de ejemplo (<em>/etc/apache2/sites-available/svn.deigote.com</em>) queda como se ve a continuación:</p>
+<pre class="brush:bash">&lt;VirtualHost *:80&gt;
+   ServerName svn.deigote.com
+   DocumentRoot /opt/websites/svn.deigote.com
+   &lt;Location &quot;/personal&quot; &gt;
+     DAV svn
+     SVNPath /opt/svn/personal/repo
+
+     AuthType Basic
+     AuthName &quot;SVN Deigote - Personal&quot;
+     AuthUserFile /opt/svn/personal/passwords/.htpasswd
+     Require valid-user
+
+     Order deny,allow
+     Deny from all
+     Allow from unaipdeconfianza.com
+   &lt;/Location&gt;
+
+   &lt;Location &quot;/publico&quot; &gt;
+     DAV svn
+     SVNPath /opt/svn/publico/repo
+
+     AuthType Basic
+     AuthName &quot;SVN Deigote - Publico&quot;
+     AuthUserFile /opt/svn/publico/passwords/.htpasswd
+     &lt;LimitExcept GET PROPFIND OPTIONS REPORT&gt;
+       Require valid-user
+     &lt;/LimitExcept&gt;
+   &lt;/Location&gt;
+
+   ErrorLog /var/log/apache2/error_svn.deigote.com.log
+   LogLevel warn
+   CustomLog /var/log/apache2/access_svn.deigote.com.log combined
+&lt;/VirtualHost&gt;</pre>
+<p>Lo añadimos a la lista de sites y reiniciamos Apache, y ya estamos listos para jugar:</p>
+<p><code>$ a2ensite svn.deigote.com
+$ /etc/init.d/apache restart
+$ svn co http://svn.deigote.com/personal
+$ svn co http://svn.deigote.com/publico
+</code></p>
+<p>Como nota final, <strong>ojo con los passwords</strong>. Tened en cuenta que estamos configurando un acceso a través de HTTP, por lo que la información no va encriptada. Para que sí lo fuera tendríamos que configurar el virtual host para ir a través de HTTPS, pero eso lo dejamos para un próximo capítulo (más que nada porque todavía no he aprendido a hacerlo :) ).
+
+<p class="footnote" id="nota_propfind_301">(1) Tened cuidado de no crear directorios en el <em>document root</em> <strong>con el mismo nombre que los <em>location</em></strong>. Os encontraréis con un error de este estilo al hacer el <em>checkout</em>:</p>
+<code>$ ls /opt/websites/svn.deigote.com # Docroot
+personal
+$ svn co http://svn.deigote.com/personal/ /tmp/personal
+Authentication realm: &lt;http://svn.deigote.com:80&gt; SVN Deigote - Personal
+Password for &#x27;deigote&#x27;: 
+svn: PROPFIND request failed on &#x27;/personal&#x27;
+svn: PROPFIND of &#x27;/personal&#x27;: 301 Moved Permanently (http://svn.deigote.com)
+$ rmdir /opt/websites/svn.deigote.com/personal
+$ svn co http://svn.deigote.com/personal/ /tmp/personal
+...
+Checked out revision 1
+</code>
+
+<p class="footnote" id="nota_mod_authz">(2) Se puede afinar más usando mod_authz_svn, que permite establecer qué usuarios pueden escribir y cuáles pueden leer  sin complicarse mucho, pero yo de momento no lo he necesitado, así que queda para el siguiente capítulo :-) </p>
+</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/apache/">apache</a> <a rel="tag" href="/tag/subversion/">subversion</a> <a rel="tag" href="/tag/svn/">svn</a> <a rel="tag" href="/tag/dav/">dav</a> <a rel="tag" href="/tag/webdav/">webdav</a> <a rel="tag" href="/tag/virtualhost/">virtualhost</a> <a rel="tag" href="/tag/location/">location</a> <a rel="tag" href="/tag/debian/">debian</a></div></div></article><section id="comments"><h2>11 comentarios</h2><ol class="commentlist"><li id="li-comment-559"><article id="comment-559" class="comment"><header>Naran<a class="comment-date" href="#comment-559">2009-07-18 09:41:46</a></header><div class="comment-body"><p>Joer... Que derroche!!
+Tres artículos el mismo día!!!
+Estoy que no me lo creo todavía... Necesito tiempo para asimilarlo :P</p></div></article></li><li id="li-comment-560"><article id="comment-560" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-560">2009-07-18 18:22:35</a></header><div class="comment-body"><p>Bueno, en realidad los dos anteriores son de un día antes que este, pero aun así es todo un record :D de todas formas no lo asimiles mucho que no creo que se repita :lol:</p></div></article></li><li id="li-comment-561"><article id="comment-561" class="comment"><header>Naran<a class="comment-date" href="#comment-561">2009-07-18 22:12:55</a></header><div class="comment-body"><p>Ah... Ya decía yo... Por un momento pensé que estábamos ante una nueva era Deigotera :P 
+No te preocupes, tu club de fans te sigue apoyando!!</p></div></article></li><li id="li-comment-564"><article id="comment-564" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-564">2009-07-20 10:46:48</a></header><a href="#comment-561">↳ Respuesta al comentario anterior</a><div class="comment-body"><p><strong>[OFFTOPIC]</strong>
+Uooo!!! así que era cierto :D</p>
+<blockquote>Mozilla/5.0 (iPhone; U; CPU iPhone OS 3_0 like Mac OS X; es-es) AppleWebKit/528.18 (KHTML, like Gecko) Version/4.0 Mobile/7A341 Safari/528.16</blockquote>
+<p>¡Enhoragüena!</p></div></article></li><li id="li-comment-565"><article id="comment-565" class="comment"><header>Naran<a class="comment-date" href="#comment-565">2009-07-20 13:05:03</a></header><div class="comment-body"><p>^_^</p>
+<p>Jejeje.. Gracias!!</p></div></article></li><li id="li-comment-1428"><article id="comment-1428" class="comment"><header>Diego<a class="comment-date" href="#comment-1428">2010-02-01 23:50:28</a></header><div class="comment-body"><p>Hola, muy bueno el artículo. Te hago una consulta. Seguí la guia y configuré un subdmain para acceder al server svn. Si subo un archivo html o php y accedo desde el browser, este no se muestra como si el debería, se muestra en texto plano... ¿es eso normal? ¿como debería configurar mi server para que los archivos del repositorio se rendericen mediante html/php?</p>
+<p>Saludos</p></div></article></li><li id="li-comment-1437"><article id="comment-1437" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-1437">2010-02-02 10:35:01</a></header><div class="comment-body"><p>Buenas, me alegro de que te sirviera :) . La pregunta es, ¿para qué quieres hacer eso? Un gestor de versiones como Subversion está pensado para trabajar con ficheros de texto y binarios, y como tales te los sirve el servidor, valga la rebuznancia :) . Si pruebas algún mandato de este tipo:</p>
+<p><code>$ wget -S http://mi.servidor.svn.com/fichero.html
+$ wget -S http://mi.servidor.svn.com/fichero.php</code></p>
+<p>Verás cómo el <em>content-type</em> que el servidor devuelve es <em>text/plain</em>, es decir, texto plano, y no <em>text/html</em>. Por eso el navegador decide no renderizarlo.</p>
+<p>Igual en este punto te puedes preguntar &quot;vale, aceptamos barco, pero, ¿porqué el fichero PHP no se &quot;ejecuta&quot; en el servidor, independientemente de que luego no se renderice el HTML resultante en el navegador?&quot;. Ten en cuenta que esos ficheros ni siquiera existen como tales en el servidor, sino que son generados &quot;al vuelo&quot; por el servidor SVN a partir de la información de su base de datos (su repositorio), por lo que realmente no pasan por ningún otro módulo (incluyendo el de PHP).</p>
+<p>Si lo que quieres es servir esos ficheros como HTML o que los ficheros PHP se &quot;ejecuten&quot; en el servidor, deberías crearte otro <em>virtual host</em> o <em>location</em> con un <em>checkout</em> del repositorio o fichero en cuestión, y dejar SVN exclusivamente para lo que sirve: manejar versiones :D .</p></div></article></li><li id="li-comment-1616"><article id="comment-1616" class="comment"><header><a href="/2010/03/03/svn-y-apache-403-forbidden-propfind-client-denied-by-server-configuration/" rel="nofollow noopener noreferrer">Svn y Apache: 403 Forbidden PROPFIND (client denied by server configuration) &amp;laquo; El blog de Deigote</a><a class="comment-date" href="#comment-1616">2010-03-03 16:15:58</a> · pingback</header><div class="comment-body"><p>[...] haber encontrado a mi al principio de esta mañana, cuando por alguna razón mi configuración para acceder Subversion desde Apache ha empezado a dejar de funcionar [...]</p></div></article></li><li id="li-comment-2786"><article id="comment-2786" class="comment"><header><a href="http://anichoise.com" rel="nofollow noopener noreferrer">Diddi</a><a class="comment-date" href="#comment-2786">2010-08-19 17:49:33</a></header><div class="comment-body"><p>Hola, surfeando por la web en busca de una solución a lo que comenta Diego he llegado aquí. Deigote, como deberia hacer lo que tu dices? es decir, yo quiero que accediendo a svn://server/repo pueda acceder y modificar el repositorio (eso ya esta conseguido) y por otro lado, quiero que accediendo a http://server/repo pueda acceder a la version actualizada del repositorio y que si hay alguna pagina php o html estas se sirvan como lo que son.
+Viendo tu ultimo post, creo que debe ser realmente fácil, y supongo que la clave esta en el &quot;checkout&quot; que comentas, pero desconozco como hacerlo, y no encuentro información al respeto.
+Puedes ayudarme?</p></div></article></li><li id="li-comment-2970"><article id="comment-2970" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-2970">2010-08-27 12:44:45</a></header><div class="comment-body"><p>Buenas Diddi.</p>
+<p>Éste post enseña cómo configurar http://server/repo para que sea equivalente a svn://server/repo, es decir, para que cuando uses tu cliente de Subversion, puedas pasarle la URL http://server/repo como repositorio.</p>
+<p>Si lo que quieres es ver el contenido, deberías crearte otro <em>virtual host</em> en Apache y hacer un checkout del repositorio en el <em>path</em> al que apunte el <em>document root</em> de dicho <em>virtual host</em>. También tendrás que tener instalado el módulo PHP de Apache.</p>
+<p>Para hacer un checkout desde la terminal:</p>
+<p><code>$ cd /path/al/document/root/que/hayas/puesto/en/el/virtual/host
+$ svn co svn://server/repo .
+</code></p></div></article></li><li id="li-comment-3242"><article id="comment-3242" class="comment"><header><a href="http://sitisoft.ath.cx" rel="nofollow noopener noreferrer">Luisauz</a><a class="comment-date" href="#comment-3242">2010-09-10 22:44:12</a></header><div class="comment-body"><p>Tengo un problema, tengo apache2 con host virtuales, y he colocado un servidro subversion por SLL, el problema es que puedo ver mis repositios por cualquiera de los dominio, y yo solo quiero atravez de uno y por el puerto 443, es decir, ahora lo que hace es lo siguiente: http://dominio1/repos/ y veo mis proyectos http://dominio2/repos/ y veo mis proyectos. Y yo lo que quiero es que solo se puedan ver los proyectos de la siguiente manera: https://dominio2:443/repos/, que tengo que configurar, apache? subversion?</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

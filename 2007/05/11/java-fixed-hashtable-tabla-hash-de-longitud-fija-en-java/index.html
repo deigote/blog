@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Java Fixed Hashtable (tabla hash de longitud fija en Java) · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2007/05/11/java-fixed-hashtable-tabla-hash-de-longitud-fija-en-java/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-147"><div class="post-content"><h1 class="title">Java Fixed Hashtable (tabla hash de longitud fija en Java)</h1><div class="top-meta"><time datetime="2007-05-11T17:04:38">May 11, 2007 at 17:04</time></div><div class="entry"><p>Recientemente he tenido la necesidad de implementar una <a title="Tabla hash en la Wikipedia" href="http://es.wikipedia.org/wiki/Tabla_hash" rel="noopener noreferrer">tabla <em>hash</em></a> de longitud fija (es decir, cada elemento de la tabla es una lista enlazada con los distintos valores cuya clave tiene la misma <em>hash</em>) en lenguaje Java por motivos que no vienen al caso :razz: . Busqué (escasamente, todo hay que decirlo) una que se adaptase a mis necesidades en Google pero entre mi pereza a la hora de buscar y no tener clara la licencia de las que encontré más o menos a mi gusto decidí partir de cero. Así que aquí dejo mi versión con licencia <a href="http://es.wikipedia.org/wiki/GNU_GPL" rel="noopener noreferrer">GPL</a>. Consta de dos clases. La primera de ellas representa cada elemento contenido dentro de cada casilla de la tabla:</p>
+<pre class="brush:bash">/**
+ * Hashtable element (list of nodes with key and value)
+ * @author Diego Toharia deigote ALGARROBA gmail PUNTO com
+ * Licence GNU GPL
+ */
+public class HashtableElement {
+
+	/**
+	 * Hashtable table element nodes
+	 * @author Diego Toharia deigote ALGARROBA gmail PUNTO com
+	 */
+	public class Hashnode {
+
+		// Key and value
+		public Object value, key;
+		// Links to previous and next nodes
+		public Hashnode next, prev;
+		// Constructor
+		public Hashnode(Object key, Object value, Hashnode next) {
+			this.key = key;
+			this.value = value;
+			this.next = next;
+			// New nodes are always in list first position
+			if (this.next != null) this.next.prev = this;
+			this.prev = null;
+		}
+		// To string
+		public String toString() {
+			return key + &quot; . &quot; + value;
+		}
+		// Clone
+	    public Hashnode clone() {
+	    	return new Hashnode(key, value, next);
+	    }
+	}
+
+	// The first element of the linked list
+	public Hashnode first;
+
+	// Constructors
+	public HashtableElement() {
+		first = null;
+	}
+	public HashtableElement(Hashnode first) {
+		this.first = first;
+	}
+
+	// Add a node
+	public Object add(Object key, Object value) {
+		// Try to find the key
+		for (Hashnode it = first; it != null; it = it.next)
+			if (it.key.equals(key)) {
+				Object ret = it.value;
+				it.value = value;
+				return ret;
+			}
+		// If not found, add a new node at list start and return null
+		first = new Hashnode(key, value, first);
+		return null;
+	}
+
+	// Remove a node
+	public Object remove(Object key) {
+		// Try to find the key
+		for (Hashnode it = first; it != null; it = it.next)
+			if (it.key.equals(key)) {
+				Object ret = it.value;
+				if (it.prev != null) it.prev.next = it.next;
+				else first = it.next;
+				if (it.next != null) it.next.prev = it.prev;
+				return ret;
+			}
+		// If not found, return null
+		return null;
+	}
+
+	// Get a node
+	public Object get(Object key) {
+		// Try to find the key
+		for (Hashnode it = first; it != null; it = it.next)
+			if (it.key.equals(key)) return it.value;
+		return null;
+	}
+
+	// Clone operation
+	public HashtableElement clone() {
+		// If there is no list, return an empty table element
+		if (first == null) return new HashtableElement();
+		Hashnode newListIterator = null, oldListIterator = first;
+		// Actual list iterator must be at the end
+		while (oldListIterator.next != null)
+			oldListIterator = oldListIterator.next;
+		// Create a new list
+		while (oldListIterator != null) {
+			newListIterator = new Hashnode(oldListIterator.key, oldListIterator.value, newListIterator);
+			oldListIterator = oldListIterator.prev;
+		}
+		return new HashtableElement(newListIterator);
+	}
+	// To string
+	public String toString() {
+		Hashnode iterator = first;
+		String ret = &quot;&quot;;
+		while (iterator != null) {
+			ret += iterator.toString();
+			iterator = iterator.next;
+			ret += &quot; || &quot;;
+		}
+		return ret;
+	}
+}
+</pre>
+<p>La segunda representa a la tabla en sí:</p>
+<pre class="brush:bash">import java.io.PrintStream;
+
+/**
+ * Fixed-sized linked list based hashtable
+ * @author Diego Toharia deigote ALGARROBA gmail PUNTO com
+ * Licence GNU GPL
+ */
+class HashtableFixed {
+
+    // Table size
+    private int size;
+    // Array of node lists
+    private HashtableElement[]  table;
+    // Objects in the table
+    private int length;
+    // Lock for synchronized if required
+    private ReentrantLock lock;
+
+    /**
+     * Constructor (table size and if the table is coarse-grained synchronized)
+     */
+    public HashtableFixedCoarse(int size, boolean sync) {
+        this.size = size;
+        table = new HashtableElement[size];
+        for (int i = 0; i &lt; size; i++)
+        	table[i] = new HashtableElement();
+        length = 0;
+        if (sync) lock = new ReentrantLock();
+        else lock = null;
+    }
+
+    /**
+     * Gets the table size
+     * @return
+     */
+    public int size() {
+        return size;
+    }
+
+    /**
+     * Gets the number of elements in the table
+     * @return
+     */
+    public int dataSize() {
+        return length;
+    }
+
+    /**
+     * Get an element using its key (null if element doesn&#x27;t exist)
+     * @param key
+     * @return
+     */
+    public Object get(Object key) {
+    	Object ret = null;
+    	if (lock != null) lock.lock();
+    	// Null key or value is not allowed
+        if (key != null) {
+        	// Get the key hash code
+        	int index = Math.abs(key.hashCode()) % size;
+        	// Get the node from the table element with same hash
+        	ret = table[index].get(key);
+        }
+        if (lock != null) lock.unlock();
+        return ret;
+    }
+
+   /**
+    * Sets the value for the given key
+    * @param key The key (can&#x27;t be null)
+    * @param value The value (can&#x27;t be null)
+    * @return The last value corresponding to this key
+    */
+    public Object put(Object key, Object value) {
+    	Object ret = null;
+    	if (lock != null) lock.lock();
+    	// Null key or value are not allowed
+        if (key != null &amp;&amp; value != null) {
+        	// Get the key hash code
+        	int index = Math.abs(key.hashCode()) % size;
+        	// Put the node in the table element with same hash
+        	ret = table[index].add(key, value);
+        	// If it&#x27;s a new key, increment number of elements
+        	if (ret == null) length++;
+        }
+        if (lock != null) lock.unlock();
+        return ret;
+    }
+
+    /**
+     * Remove the given key entry
+     * @param key
+     * @return The key value before remove it
+     */
+    public Object remove(Object key) {
+    	Object ret = null;
+    	if (lock != null) lock.lock();
+    	// Null key is not allowed
+        if (key != null) {
+        	// Get the key hash code
+        	int index = Math.abs(key.hashCode()) % size;
+        	// Remove the node in the table element with same hash
+        	ret = table[index].remove(key);
+        }
+        // If the key was found, decrement number of elements
+        length--;
+        if (lock != null) lock.unlock();
+        return ret;
+    }
+
+    /**
+     * Clear the table
+     */
+    public void clear() {
+    	if (lock != null) lock.lock();
+        for (int i=0; i &lt; size; i++) table[i].first = null;
+        if (lock != null) lock.unlock();
+    }
+
+    public void print(PrintStream out) {
+    	if (lock != null) lock.lock();
+    	String msg = &quot;&quot;;
+    	for (int i = 0; i &lt; table.length; i++)
+    		msg += i + &quot;: &quot; + table[i].toString() + &quot;\n&quot;;
+    	out.println(msg);
+    	if (lock != null) lock.unlock();
+    }
+
+    /**
+     * Test program
+     * @param args
+     */
+    public static void main (String args[]) {
+        HashtableFixedCoarse t = new HashtableFixedCoarse(10, true);
+        final int NUMS = 20;
+        long t1 = System.currentTimeMillis(), t2 = 0;
+
+        for(int i = 0; i &lt; NUMS; i++)
+            System.out.println(&quot;Put &quot; + -i + &quot;.&quot; + i + &quot; (replace &quot; +
+            		t.put(new Integer(-i), new Integer(i)) + &quot;)&quot;);
+
+        System.out.println(&quot;\nlength &quot; + t.dataSize());
+        t.print(System.out);
+
+        for(int i = 0; i &lt; NUMS; i += 3)
+            System.out.println(&quot;Removed &quot; + t.remove(new Integer(-i)));
+
+        System.out.println(&quot;\nlength &quot; + t.dataSize());
+        t.print(System.out);
+
+        for(int i = 0; i &lt; NUMS; i += 2)
+        	System.out.println(&quot;Put &quot; + -i + &quot;.&quot; + (i*10) + &quot; (replace &quot; +
+            		t.put(new Integer(-i), new Integer(i*10)) + &quot;)&quot;);
+
+        System.out.println(&quot;\nlength &quot; + t.dataSize());
+        t.print(System.out);
+
+        for(int i = 0; i &lt; NUMS; i += 2)
+            System.out.println(&quot;Removed &quot; + t.remove(new Integer(-i)));
+
+        System.out.println(&quot;\nlength &quot; + t.dataSize());
+        t.print(System.out);
+
+        t2 = System.currentTimeMillis();
+        System.out.println(t2-t1);
+    }
+}
+</pre>
+<p>Sólo un par de cosas a tener en cuenta: que mi objetivo no ha sido buscar la máxima eficiencia posible, así que puede que haya cosas mejorables (aparte de posibles <em>bugs</em>, que creo que no), y que el sincronismo es de grano grueso y por lo tanto se usa un único cerrojo que engloba todo el código de cada método (en caso de usar sincronismo claro) en lugar de cerrojos de lectura-escritura con exclusión mútua lo más corta posible.
+Espero que a alguien le sea de utilidad o... algo.</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/code/">code</a> <a rel="tag" href="/tag/fixed-length-hashtable/">fixed length hashtable</a> <a rel="tag" href="/tag/hashtable/">hashtable</a> <a rel="tag" href="/tag/java/">java</a> <a rel="tag" href="/tag/programming/">programming</a></div></div></article><section id="comments"><h2>14 comentarios</h2><ol class="commentlist"><li id="li-comment-340"><article id="comment-340" class="comment"><header><a href="http://ruido-blanco.net/blog" rel="nofollow noopener noreferrer">YoNoSoyTu</a><a class="comment-date" href="#comment-340">2007-05-11 20:01:07</a></header><div class="comment-body"><p>Una cosita. Bueno, dos.</p>
+<p>¿Porqué necesitas implementar tu propia tabla Hash teniendo las proporcionadas por Java? Desconozco si la implementación de Java es una tabla hash enlazada o no (ahora que el código es GPL se puede saber), pero me gustaría saber el que te llevó a descartar su implementación.</p>
+<p>Y lo segundo es que clone() no debería llamar a constructores (lo dice la documentación, pero nadie le hace caso), en <a href="http://www.javaworld.com/javaworld/jw-01-1999/jw-01-object.html?page=2" rel="noopener noreferrer">How to avoid traps and correctly override methods from java.lang.Object</a> te explican como se debe hacer (enlazo a la segunda página, pero el artículo entero es de lectura obligada).</p>
+<p>Ale, a reimplementar.</p></div></article></li><li id="li-comment-341"><article id="comment-341" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-341">2007-05-11 20:17:55</a></header><div class="comment-body"><p>Jeje basta para decir que algo no viene al caso para que cobre interés :roll: necesitaba una tabla sencilla (la de java.util no lo es) de longitud fija (la de java.util no lo es) para tener una complejidad definida en la operación de añadir un elemento a la tabla,y cuya sincronización fuese opcional manteniendo el resto de la implementación igual (en la de java.util no lo es). Además necesitaba acceso al código, y aunque el de la versión de java.util está disponible con el kit de desarrollo, no sé ni me apetecía investigar acerca de su licencia actual.</p>
+<p>El objetivo ya cumplido era posteriormente hacer una versión de dicha tabla <em>hash</em> que en vez de cerrojos use transacciones manteniendo el resto de la implementación igual para hacer <em>microbencharks</em> de la biblioteca de transacciones en la que estoy trabajando. Por eso necesitaba sencillez y control del código.</p>
+<p>Sobre lo del clone, realmente he añadido dicha función porque necesitaba un clonado para mi sistema transaccional, el nombre clone es casualidad :P pero gracias a esa casualidad (y a tu tradicional infinita sapiencia :smile: ) he descubierto cómo usar el clone para que las copias se hagan de manera algo más automática (la otra opción es serializar, pero es costosa, aunque la uso en caso de que los objetos transaccionales no soporten clonación). Lo probaré a ver, gracias :idea: .</p></div></article></li><li id="li-comment-342"><article id="comment-342" class="comment"><header>cristina<a class="comment-date" href="#comment-342">2008-07-03 11:43:37</a></header><div class="comment-body"><p>:?:  :!:  :razz:  :wink:  :wink:  :cry:  :lol:  :neutral:  :neutral:  :twisted:  :cool:  :idea:</p></div></article></li><li id="li-comment-343"><article id="comment-343" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-343">2008-07-03 11:47:10</a></header><div class="comment-body"><p>Muy elocuente, si señora :smile:</p></div></article></li><li id="li-comment-549"><article id="comment-549" class="comment"><header><a href="http://none" rel="nofollow noopener noreferrer">Felipe Medina</a><a class="comment-date" href="#comment-549">2009-07-15 18:45:28</a></header><div class="comment-body"><p>Mi viejo no invente de nuevo la rueda.</p></div></article></li><li id="li-comment-551"><article id="comment-551" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-551">2009-07-16 10:28:37</a></header><div class="comment-body"><p>Jolín, hasta virtualmente se me nota que ya no soy ningún jovenzuelo :cry:</p></div></article></li><li id="li-comment-552"><article id="comment-552" class="comment"><header>Naran<a class="comment-date" href="#comment-552">2009-07-16 13:54:29</a></header><div class="comment-body"><p>Si... Palabras como &quot;elocuente&quot; delatan que no has hecho la ESO.</p></div></article></li><li id="li-comment-553"><article id="comment-553" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-553">2009-07-16 14:05:29</a></header><div class="comment-body"><p>Siento decepcionarte, pero de hecho, es lo que estudié (bueno, al menos asistí a <s>alguna</s> clase :D ) después de la EGB (es decir, que sólo hice 3º y 4º de ESO en lugar de todo el ciclo.. quizá sea eso - ¿lo pillas? - :P )</p></div></article></li><li id="li-comment-554"><article id="comment-554" class="comment"><header>Naran<a class="comment-date" href="#comment-554">2009-07-16 15:09:32</a></header><div class="comment-body"><p>Bueno.. pues eso!</p>
+<p>Ueee!! El blog del humooooor!!!1once</p></div></article></li><li id="li-comment-5247"><article id="comment-5247" class="comment"><header><a href="http://comunidad.dragonjar.org/f175/hash-11033/#post31481" rel="nofollow noopener noreferrer">Hash - La Comunidad DragonJAR</a><a class="comment-date" href="#comment-5247">2010-12-21 05:39:10</a> · pingback</header><div class="comment-body"><p>[...]  [...]</p></div></article></li><li id="li-comment-23550"><article id="comment-23550" class="comment"><header>Juan Diego Ocampo<a class="comment-date" href="#comment-23550">2014-03-19 04:37:47</a></header><div class="comment-body"><p>puedes crear una tabla hash con los métodos y funciones put, remove, containsKey, containsValue, get, values, clear y size????</p>
+<p>porque necesito una implementación de una tabla hash con esos métodos, si puedes te lo re agradeceré.</p></div></article></li><li id="li-comment-23551"><article id="comment-23551" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-23551">2014-03-19 11:16:04</a></header><div class="comment-body"><p>Si, si que puedo. Así que de nada, supongo :-).</p></div></article></li><li id="li-comment-23554"><article id="comment-23554" class="comment"><header><a href="http://gravatar.com/detectivejd23" rel="nofollow noopener noreferrer">detectivejd23</a><a class="comment-date" href="#comment-23554">2014-06-14 02:46:08</a></header><div class="comment-body"><p>Deigote mi correo es corajejd@gmail.com, te lo paso a ver si me podés un código de tabla hash con los métodos y funciones:</p>
+<p>put, remove, containsKey, containsValue, get, values, clear y size, además puedes agregarle el uso de los generics ??</p>
+<p>si puedes te lo re agradeceré.</p></div></article></li><li id="li-comment-23555"><article id="comment-23555" class="comment"><header><a href="http://unacervezaaldia.es" rel="nofollow noopener noreferrer">deigote</a><a class="comment-date" href="#comment-23555">2014-07-15 08:54:31</a></header><div class="comment-body"><p>Buenas. Pensaba que estaba claro pero el anterior comentario era irónico. Es decir, puedo, pero no lo voy a hacer. Saludos.</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

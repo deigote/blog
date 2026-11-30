@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Firewalling/accounting con iptables, averiguar la IP y algunas cosas más · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2005/09/09/firewallingaccounting-con-iptables-averiguar-la-ip-y-algunas-cosas-mas/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-14"><div class="post-content"><h1 class="title">Firewalling/accounting con iptables, averiguar la IP y algunas cosas más</h1><div class="top-meta"><time datetime="2005-09-09T17:19:00">September 9, 2005 at 17:19</time></div><div class="entry"><p>Bueno. Creo que ya va tocando un poco de <a href="http://www.netfilter.org" rel="noopener noreferrer">iptables</a>, mi tema linuxero favorito :P. Pues nada, simplemente después de cierta pereza me he decidido a hacer un &quot;firewall&quot; con iptables para mi máquina. Pongo &quot;firewall&quot; entre comillas porque no hago filtrado en absoluto: estoy detrás del router, así que pocos ataques recibo. Encima los switches que comunican mis <abbr title="Personal Computers"> PC&#x27;s </abbr>, al ser precisamente switches y no hub&#x27;s, separan los dominios de colisión y no recibo trafico ethernet de ninguna otra máquina. En fin, que no hay lugar para mucha experimentación. Sin embargo, un amante de las estadísticas de red como yo no puede dejar pasar la ocasión que brinda <a href="http://www.netfilter.org" rel="noopener noreferrer">iptables</a> de contar todo el tráfico que pasa por mi <abbr title="Personal Computer"> PC </abbr>, por lo que he hecho el siguiente firewall, que pongo a continuación a trozos para comentar el propósito de cada cosa.</p>
+<ul>
+<li>Para empezar, algunas variables. El nombre del script, la localización del mandato iptables, el puerto que uso para el emule y los puertos que uso para el bittorrent. Poca cosa :):
+<pre class="brush:bash">
+#!/bin/sh
+# An extended firewall script.
+# Diego Toharia
+
+# Some vars
+N=/etc/init.d/firewall
+IPTABLES=/sbin/iptables
+EMULE_PORT=6889
+BT_PORT=6881:6888
+</pre>
+</li>
+<li>Aquí esta la chicha de <a href="http://www.netfilter.org" rel="noopener noreferrer">iptables</a>. Las reglas, metidas dentro de una función. Como se puede ver hay poca cosa, y ni una sola acción de salto (-j, <i> jump </i>). Así, por cada regla sólo se cuentan los paquetes que enlazan con la misma. Si quisíeramos filtrar alguna de ellas, añadimos <i> -j DROP </i> y listo :). Principalmente lo que hago es, primeramente, crear contadores de conexiones entrantes (es decir, el número de paquetes/bytes que generan las nuevas conexiones de clientes a programas con socket en estado <i>LISTEN</i> o en escucha), y luego añado varios contadores del tráfico generado tanto entrante como saliente por el emule, bittorrent, web, y globales (dentro y fuera de la <abbr title="Local Area Network"> LAN </abbr> y en total). Como ya he comentado, no hay mucho más, ya que es una máquina detrás de un router y que no es router a su vez:
+<pre class="brush:bash">
+# Rules definitions
+rules_def() {
+    ############ CONNECTIONS COUNTERS ##################################
+    # Count Emule connections
+    $IPTABLES -A INPUT -m state --state NEW -p tcp --dport $EMULE_PORT
+    # Count Bittorrent connections
+    $IPTABLES -A INPUT -m state --state NEW -p tcp --dport $BT_PORT
+    # Count Ssh connections
+    $IPTABLES -A INPUT -m state --state NEW -p tcp --dport ssh
+    # Count Http connections
+    $IPTABLES -A INPUT -m state --state NEW -p tcp --dport http
+    ############ TRAFIC COUNTERS #######################################
+    # Count Emule input traffic
+    $IPTABLES -A INPUT -m state --state ESTABLISHED,RELATED         -p tcp --dport $EMULE_PORT
+    # Count Bittorrent input traffic
+    $IPTABLES -A INPUT -m state --state ESTABLISHED,RELATED         -p tcp --dport $BT_PORT
+    # Count Http traffic
+    $IPTABLES -A INPUT  -p tcp --sport http
+    $IPTABLES -A OUTPUT -p tcp --dport http
+    # Count LAN traffic
+    $IPTABLES -A INPUT -s 192.168.0.0/24
+    $IPTABLES -A OUTPUT -d 192.168.0.0/24
+    # Count inet traffic
+    $IPTABLES -A INPUT -s ! 192.168.0.0/24
+    $IPTABLES -A OUTPUT -d ! 192.168.0.0/24
+    # Count all traffic
+    $IPTABLES -A INPUT
+    $IPTABLES -A OUTPUT
+    ####################################################################
+}
+</pre></li>
+<li>Aquí pongo una función que averigua cuál es la dirección <abbr title="Internet Protocol"> IP </abbr> con la que navegamos por Internet, y cuales son las direcciones <abbr title="Internet Protocol"> IP </abbr> configuradas en nuestra máquina. Para hacerla, he usado la información del siguiente enlace: <a href="http://blog.enrique.barbeito.org/archivos/2004/02/10/una-funcin-para-extraccin-de-tu-ip-en-internet/" rel="noopener noreferrer"> http://blog.enrique.barbeito.org/</a>. Lo he encontrado usando <a href="http://www.google.es" rel="noopener noreferrer">Google</a>, como no. Muchas gracias a Enrique Barbeito y su blog.
+<pre class="brush:bash">
+# IP finder
+ipfinder() {
+        IP_PUB=`lynx -dump www.cualesmiip.net | grep Tu | awk &#x27;{print $5}&#x27;`
+        IP_PRIVS=`ifconfig | grep &quot;inet addr&quot; | cut -f2 -d: | cut -f1 -d&#x27; &#x27;`
+        export IP_PUB=$IP_PUB
+        export IP_PRIV=$IP_PRIVS
+        echo &quot;Public IP&quot;
+        echo $IP_PUB
+        echo &quot;Private IPs&quot;
+        echo $IP_PRIVS
+}
+</pre></li>
+<li>A continuación hago una función que, a partir de información guardada por el resto del script, calcula unas tasas de transferencia desde que se puso en marcha el script hasta que se paró (siempre que estas operaciones se hagan de forma correcta, es decir, arrancando y parando el script con las propias opciones del script). Esta funcionalidad, es, sin duda, la que más me gusta :P, todos los días consulto el trafico del dia anterior y me congratulo, jejeje:
+<pre class="brush:bash">
+# Traffic rates
+traffic_rates() {
+    START_TIME=`cat /var/run/firewall.start`
+    FINISH_TIME=`cat /proc/uptime | awk &#x27;{print $1}&#x27; | cut -d&#x27;.&#x27; -f 1`
+    UPTIME=`expr $FINISH_TIME - $START_TIME`
+    INPUT_TRAFFIC=`sudo iptables -L INPUT -v -x | grep \!localnet | awk &#x27;{print $2}&#x27;`
+    INPUT_RATE=`expr $INPUT_TRAFFIC / 1024 / $UPTIME`
+    OUTPUT_TRAFFIC=`sudo iptables -L OUTPUT -v -x | grep \!localnet | awk &#x27;{print $2}&#x27;`
+    OUTPUT_RATE=`expr $OUTPUT_TRAFFIC / 1024 / $UPTIME`
+    echo &quot;Input rate: $INPUT_RATE KB/s (`expr $INPUT_TRAFFIC / 1048576` MB)&quot;
+    echo &quot;Output rate: $OUTPUT_RATE KB/s (`expr $OUTPUT_TRAFFIC / 1048576` MB)&quot;
+}
+</pre></li>
+<li>Por último, el &quot;programa principal&quot; del script. Está hecho a modo de script de los del init.d, para ser arrancado por el mismo (luego explicaré cómo hacerlo). Se encarga de coordinar lo anterior para, por cada <i>start</i> y <i>stop</i>, guardar en un log el accounting, la direccion <abbr title="Internet Protocol"> IP </abbr>, y las tasas de tráfico del intervalo de tiempo entre los mismos:
+<pre class="brush:bash">
+case &quot;$1&quot; in
+  start)
+        cat /proc/uptime | awk &#x27;{print $1}&#x27; | cut -d&#x27;.&#x27; -f 1             &gt; /var/run/firewall.start
+        echo &quot;Firewall: setting up iptables rules..&quot;
+        echo &quot;###############################################&quot;             &gt; /var/run/firewall
+        echo -n &quot;Traffic from &quot; &gt;&gt; /var/run/firewall
+        date +%k:%M&quot; of &quot;%A&#x27; &#x27;%D &gt;&gt; /var/run/firewall
+        rules_def
+        ipfinder &gt;&gt; /var/run/ipfinder
+        ;;
+    stop)
+        echo &quot;Firewall: saving counters..&quot;
+        echo -n &quot;To &quot; &gt;&gt; /var/run/firewall
+        date +%k:%M&quot; of &quot;%A&#x27; &#x27;%D &gt;&gt; /var/run/firewall
+        echo &quot;###############################################&quot;             &gt;&gt; /var/run/firewall
+        iptables -L -v &gt;&gt; /var/run/firewall
+        echo &quot;###############################################&quot;             &gt;&gt; /var/run/firewall
+        ipfinder &gt;&gt; /var/run/firewall
+        echo &quot;###############################################&quot;             &gt;&gt; /var/run/firewall
+        traffic_rates &gt;&gt; /var/run/firewall
+        echo &quot;###############################################&quot;             &gt;&gt; /var/run/firewall
+        mv /var/run/firewall /var/log/firewall/log.`date +%d_%m_%y_%H_%M`
+        echo &quot;Firewall: flushing iptables rules..&quot;
+        iptables -F
+        iptables -X
+        rm /var/run/ipfinder
+        rm /var/run/firewall.start
+        ;;
+    reload|restart|force-reload)
+        $N stop
+        $N start
+        ;;
+  *)
+        echo &quot;Usage: $N {start|stop|restart|force-reload}&quot; &gt;&amp;2
+        exit 1
+        ;;
+esac
+
+exit 0
+</pre></li></ul>
+<p>Si poneis cada parte del código seguida, tendreis el script completo. Durante la ejecución del mismo podeis encontrar vuestra ip en el fichero <i>/var/run/ipfinder</i>, quedando los logs almacenados en el directorio <i>/var/log/firewall</i> que previamente debeis crear. Poniendo este fichero en <i>/etc/init.d/</i> con el nombre <i>firewall</i> y ejecutando <i>rcconf</i>, o el mandato <i>update_rec.d firewall defaults</i>, lo tendreis todo funcionando, y podreis disponer de unas sencillas estadísticas para los que no queremos complicarnos la vida (para los que si quieran, a conjugar <a href="http://www.netfilter.org" rel="noopener noreferrer">iptables</a> con <a href="http://www.ntop.org" rel="noopener noreferrer">ntop</a>, que me ha parecido potentisimo, y <a href="http://www.snort.org" rel="noopener noreferrer">snort</a>, que no lo he usado más que como sniffer pero es un potente detector de intrusos). Sigo buscando cómo hacer accounting del resto de máquinas, ya que aunque ponga la interfaz en modo promiscuo, iptables no procesa el tráfico que llega de otros <abbr title="Personal Computers"> PC&#x27;s </abbr>. Mis posteriores descubrimientos, aquí, en próximas ediciones ;). No puedo terminar el artículo sin agradecer a <a href="http://people.unix-fu.org/andreasson" rel="noopener noreferrer">Oskar Andreasson</a> su magnifico trabajo con el <a href="http://www.linuxsecurity.com/resource_files/firewalls/IPTables-Tutorial/iptables-tutorial.html" rel="noopener noreferrer">tutorial de iptables</a>, con el que yo me inicie y que es mi referencia para este tema.</p>
+<p>Por supuesto, sólo para <a href="http://www.linux.org" rel="noopener noreferrer">Linux</a>.</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/iptables/">iptables</a> <a rel="tag" href="/tag/firewall/">firewall</a> <a rel="tag" href="/tag/accounting/">accounting</a> <a rel="tag" href="/tag/traffic/">traffic</a> <a rel="tag" href="/tag/linux/">linux</a> <a rel="tag" href="/tag/internet/">Internet</a></div></div></article><section id="comments"><h2>1 comentarios</h2><ol class="commentlist"><li id="li-comment-5"><article id="comment-5" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-5">2008-08-26 12:31:49</a></header><div class="comment-body"><p>Releyendo las tonterías que digo, me he dado cuenta de que</p>
+<blockquote>Sigo buscando cómo hacer accounting del resto de máquinas, ya que aunque ponga la interfaz en modo promiscuo, iptables no procesa el tráfico que llega de otros  PC’s</blockquote>
+<p>evidentemente no se puede por el hecho de estar usando <em>switches</em> en vez de <em>hubs</em>. Creo que debí actualizar el <em>post</em> para comentar este hecho al principio, pero no actualicé la parte del final :oops:</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

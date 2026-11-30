@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Columnas y centrado vertical, esos grandes amigos · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2008/09/11/columnas-y-centrado-vertical-esos-grandes-amigos/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-257"><div class="post-content"><h1 class="title">Columnas y centrado vertical, esos grandes amigos</h1><div class="top-meta"><time datetime="2008-09-11T19:13:45">September 11, 2008 at 19:13</time></div><div class="entry"><p><em>O cómo centar verticalmente un div flotante. Elegid el título que queráis, creo que ambos son igual de confusos</em> :-D .</p>
+<p>Todo aquel que haya dedicado algo de tiempo a realizar páginas web, seguro que ha tenido que utilizar hojas de estilo <a title="CSS en la Wikipedia" href="http://es.wikipedia.org/wiki/CSS" rel="noopener noreferrer">CSS</a>. De no ser así, puede ser poque se tenga una página web sin decoración alguna :-D o porque se esté decorando la misma utilizando los obsoletos atributos de las etiquetas HTML destinadas a esa tarea (ya se sabe, los atributos <em>color</em>, <em>width</em>, etcétera). En este último caso, se está incurriendo en un error, ya que estos elementos están desaconsejados desde <a title="HTML 4 specs" href="http://www.w3.org/TR/REC-html40/" rel="noopener noreferrer">HTML 4</a>, y <a href="http://www.punkchip.com/2007/02/css-deprecated-attributes-1/" rel="noopener noreferrer">existen alternativas para los mismos</a>.</p>
+<p>Con la llegada de dicho estándar y de las mencionadas hojas de estilo, otra de las cosas que se desaconsejan es la maquetación con tablas, siendo su alternativa la utilización de <em>divs</em>. Existen <a title="Maquetación con tablas en Google" href="http://www.google.es/search?q=maquetacion+con+tablas" rel="noopener noreferrer">muchísimos enlaces al respecto</a>, en los que se puede leer acerca de cómo maquetar con tablas, cómo evitar hacerlo, y las razones para ello. Mi resumen de las respuestas sería algo como:</p>
+<ul>
+	<li>Que maquetar con tablas es realmente fácil, ya que por defecto cuentan con columnas, filas y celdas y permiten trabajar con ellas de manera muy flexible e intuitiva.</li>
+	<li>Que para no maquetar con tablas se debe englobar cada conjunto de información en <em>divs</em> (seguramente, el mismo conjunto que antes englobaríamos en una celda de una tabla) y jugar con las posibilidades que ofrece CSS (sobretodo, las propiedades <em>float</em> y <em>clear</em>)</li>
+	<li>Y que las razones para no maquetar con tablas son que las tablas sólo deben usarse para, precisamente, representar datos agrupados en forma tabular. En definitiva, la idea es usar cada <em>tag</em> HTML para dar información semántica y nunca estética, ya que de esto último se encargan las propiedades CSS.</li>
+</ul>
+<p>Sin embargo, es difícil conseguir algunas de las cosas que con tablas son realmente fáciles, debido a que estas últimas tienen un comportamiento muy noble, mientras que algunas propiedades CSS, y en concreto una fundamental como es <a title="W3C: Float property" href="http://www.w3schools.com/css/pr_class_float.asp" rel="noopener noreferrer">float</a>, se comportan de manera realmente extraña en muchas ocasiones. Una de esas cosas es el centrado vertical de algún elemento que se encuentra dentro una columna maquetada con <em>divs</em>.</p>
+<h4>¿Qué pretendo?</h4>
+<p>Básicamente, lo que quiero conseguir es algo como esto:</p>
+<table>
+<tbody>
+<tr>
+<td>columna uno</td>
+<td>columna dos,
+la cual es bastante
+más alta que la anterior</td>
+</tr>
+</tbody></table>
+<table>
+<tbody>
+<tr>
+<td>columna uno</td>
+<td>columna dos,
+la cual es bastante
+más alta que la anterior,
+y además la podemos hacer
+todavía más alta
+y la columna 1 sigue centrada</td>
+</tr>
+</tbody></table>
+<p>Si examináis el código fuente de los ejemplos anteriores, veréis que están maquetados con tablas. Automáticamente, la información de la <em>columna uno</em> se centra verticálmente, aunque posteriormente podemos modificarla con la propiedad <em>vertical-align</em> de CSS. Por ejemplo, la primera tabla tiene este código fuente:</p>
+<p><code>&lt;table style=&quot;border: 1px solid green&quot;&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td style=&quot;border: 1px solid red&quot;&gt;columna uno&lt;/td&gt;
+&lt;td style=&quot;border: 1px solid blue&quot;&gt;columna dos,
+la cual es bastante
+más alta que la anterior,
+y además la podemos hacer
+todavía más alta
+y la columna 1 sigue centrada&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;</code></p>
+<h4>El problema</h4>
+<p>Si esta misma maquetación la hacemos usando divs, obtendríamos el siguiente resultado:</p>
+<div class="contendor">
+<div class="columna1">columna uno</div>
+<div class="columna2">columna dos,
+la cual es bastante
+más alta que la anterior,
+y además la podemos hacer
+todavía más alta
+y la columna 1 ya no se centra</div>
+</div>
+<p>cuyo código fuente es el siguiente:</p>
+<p><code>&lt;div class=&quot;contendor&quot; style=&quot;border: 1px solid green; margin: 0; padding: 0&quot;&gt;
+&lt;div class=&quot;columna1&quot; style=&quot;border: 1px solid red; margin: 0pt; padding: 0pt; float: left; width: 10em; height: 100%; vertical-align: middle;&quot;&gt;columna uno&lt;/div&gt;
+&lt;div class=&quot;columna2&quot; style=&quot;border: 1px solid blue; margin: 0; padding: 0; padding-left: 10em&quot;&gt;columna dos,
+la cual es bastante
+más alta que la anterior,
+y además la podemos hacer
+todavía más alta
+y la columna 1 ya no se centra&lt;/div&gt;
+&lt;/div&gt;</code></p>
+<p>Como podemos observar, el comportamiento de los div es bastante diferente al de las tablas por defecto. Por ejemplo, la anchura se adapta a la del contenedor en lugar de a la del contenido, y el alineado vertical se ajusta a la parte superior.</p>
+<p>La idea es, sin embargo, que CSS permite modificar dicho comportamiento por defecto, pero en la práctica no podemos alterarlo tan fácilmente, ya que casi siempre estamos obligados a utilizar la propiedad <em>float</em>, que tiene algunas características curiosas, como por ejemplo hacer que el tamaño del <em>div</em> se ajuste al contenido (como en las tablas) y que puedas modificar la anchura con respecto al contenedor, pero no la altura.</p>
+<p>Es decir, que podemos decir que el ancho sea de 10em (o podríamos decirle un 50% del <em>div</em> contenedor), pero que le digamos que la altura es de un 100% no le afecta. Las dos cosas se pueden observar en el ejemplo anterior.</p>
+<h4>Una posible solución</h4>
+<p>La única solución que he encontrado hasta ahora es hacer que los div se comporten como tablas. Esto es posible porque los creadores del estándar CSS incluyeron en la propiedad display una serie de valores para permitir maquetar divs usando la lógica de tablas. El resultado sería algo como lo siguiente:</p>
+<div class="contendor">
+<div class="contendor-secundario">
+<div class="columna1">columna uno</div>
+<div class="columna2">columna dos,
+la cual es bastante
+más alta que la anterior,
+y además la podemos hacer
+todavía más alta
+y la columna 1 se vuelve a centrar</div>
+</div>
+</div>
+<p>Que, como podemos ver, permite el centrado vertical sin mayor problema. Su código fuente es el siguiente:
+<code>&lt;div class=&quot;contendor&quot; style=&quot;border: 1px solid green; margin: 0; padding: 0; display: table&quot;&gt;
+&lt;div class=&quot;contendor-secundario&quot; style=&quot;border: 1px solid yellow; margin: 0; padding: 0; display: table-row&quot;&gt;
+&lt;div class=&quot;columna1&quot; style=&quot;border: 1px solid red; margin: 0pt; padding: 0pt; vertical-align: middle; display: table-cell&quot;&gt;columna uno&lt;/div&gt;
+&lt;div class=&quot;columna2&quot; style=&quot;border: 1px solid blue; margin: 0; padding: 0; display: table-cell&quot;&gt;columna dos,
+la cual es bastante
+más alta que la anterior,
+y además la podemos hacer
+todavía más alta
+y la columna 1 ya no se centra&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;</code></p>
+<p>Podemos observar que necesitamos un <em>div</em> que haga de tabla (<em>contenedor</em>, con la propiedad <em>display</em> como <em>table</em>), uno que haga de una fila de la tabla (<em>contenedor-secundario</em>, con la propiedad <em>display</em> como <em>table-row</em>) y cada una de las celdas (<em>columna1</em> y <em>columna2</em>, con la propiedad <em>display</em> como <em>table-cell</em>).</p>
+<p>Si os fijáis, esto añade un <em>div</em> nuevo, el cual no tiene ningún propósito excepto el de ayudar a la maquetación, lo cual nunca es recomendable (se supone que el diseñador no debe tener necesidad de modificar el HTML si este está bien empaquetado en sus correspondientes divs etiquetados con identificadores y clases). Además, resulta irónico tener que simular el comportamiento de las tablas vía CSS para lograr lo mismo que anteriormente se lograba usando tablas directamente. Estas razones hacen que no me guste demasiado esta solución, no obstante es la única que de momento conozco.</p>
+<p>Tener que recurrir a este tipo de soluciones me parece la prueba más evidente de que la maquetación usando CSS no está en absoluto depurada, conclusión a la que probablemente habrán llegado la mayoría de diseñadores web :-D .</p>
+<h4>Caso particular: la columna a alinear es una imagen</h4>
+<p>En el caso de que queramos centrar verticalmente una columna cuyo único contenido es una imagen, podemos conseguirlo haciendo que esa imagen sea la imagen de fondo de la columna, ya que la propiedad <em>background</em> si que permite alinear verticalmente en todos los casos (parece que <em>float</em>, la más utilizada, es la única conflictiva :-P ).</p>
+<p>Esto sólo se debería usar en el caso de que la imagen sea méramente decorativa y no forme parte del contenido. Recordemos que idealmente, si eliminamos todas las hojas de estilo, la web no debería perder funcionalidad ni contenido, por lo que si la imagen aporta contenido, debería estar en el HTML. Un ejemplo de cómo hacer esto sería el siguiente:</p>
+<div class="contendor">columna dos,
+la cual es bastante
+más alta que la anterior,
+y además la podemos hacer
+todavía más alta
+y la columna 1 sigue centrada</div>
+<p>Cuyo código fuente es el siguiente:</p>
+<p><code>&lt;div class=&quot;contendor&quot; style=&quot;border: 1px solid green; margin: 0; padding: 0; background: url(http://blog.deigote.com/wp-content/themes/k2/styles/deigote/info.png) no-repeat scroll 0% 50%; padding-left: 60px&quot;&gt;columna dos,
+la cual es bastante
+más alta que la anterior,
+y además la podemos hacer
+todavía más alta
+y la columna 1 sigue centrada
+&lt;/div&gt;</code></p>
+<p>Podemos ver que en este caso nos evitamos todos los div excepto el contenedor, quedando el código más limpio. Sin embargo, este caso es muy particular y no nos resuelve nada en la mayoría de ocasiones :-( .</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/css/">css</a> <a rel="tag" href="/tag/div/">div</a> <a rel="tag" href="/tag/height/">height</a> <a rel="tag" href="/tag/html/">html</a> <a rel="tag" href="/tag/maquetacion/">maquetación</a> <a rel="tag" href="/tag/maquetar-con-divs/">maquetar con divs</a> <a rel="tag" href="/tag/maquetar-con-tablas/">maquetar con tablas</a> <a rel="tag" href="/tag/middle/">middle</a> <a rel="tag" href="/tag/table/">table</a> <a rel="tag" href="/tag/table-cell/">table-cell</a> <a rel="tag" href="/tag/table-row/">table-row</a> <a rel="tag" href="/tag/vertical-align/">vertical-align</a></div></div></article><section id="comments"><h2>7 comentarios</h2><ol class="commentlist"><li id="li-comment-520"><article id="comment-520" class="comment"><header><a href="http://ruido-blanco.net/blog/" rel="nofollow noopener noreferrer">YoNoSoyTu</a><a class="comment-date" href="#comment-520">2008-09-11 22:16:42</a></header><div class="comment-body"><p><a href="http://geeklondon.com/blog/view/float_like_a_wasp" rel="noopener noreferrer">You are not alone</a></p></div></article></li><li id="li-comment-521"><article id="comment-521" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-521">2008-09-11 22:34:05</a></header><div class="comment-body"><p>Jeje siempre con el enlace más certero a mano :grin:</p>
+<p>Le echaré un vistazo a su solución a ver si hay manera de implementarla, pero no parece que da muchos detalles :smile: . Eso si, si la saco actualizaré la entrada.</p>
+<p>Por cierto... ¿mal de muchos, consuelo de tontos :lol: ?</p></div></article></li><li id="li-comment-517"><article id="comment-517" class="comment"><header>Naran<a class="comment-date" href="#comment-517">2008-09-12 11:16:52</a></header><div class="comment-body"><p>WOW.... :shock:
+No tengo ni idea de la mayoría de las cosas de las que hablas, sin embargo no puedo contener mis ansias comentadoras y algo tengo que decir: <b>im-presionante</b>
+Toma pedazo de post currao, con sus ejemplos, sus enlaces chulos (sin referencias, pero me imagino que la única referencia en condiciones es tu experiencia personal) e incluso con colorines!
+Mu bien, si señor, estas haciendo de éste un blog la mar de respetable! :lol:</p>
+<p>P.D: No me digas que no utilice el tag &lt;b&gt;, ya se que no se debe...</p></div></article></li><li id="li-comment-518"><article id="comment-518" class="comment"><header>Naran<a class="comment-date" href="#comment-518">2008-09-12 11:19:32</a></header><div class="comment-body"><p>Vale... Tampoco se poner secuencias de escape en HTML... U¬_¬
+Me refería a usar el tag de negrita de HTML :oops:</p></div></article></li><li id="li-comment-519"><article id="comment-519" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-519">2008-09-12 12:31:57</a></header><div class="comment-body"><p>Corregido lo de las secuencias de escape :smile: y respecto al tag de negrita, efectívamente no se debe, pero no sólo eso: también existe una alternativa cuyo comportamiento estético por defecto es equivalente y que además incluye la semántica que buscas, que es la de resaltar lo que dices: <strong>&lt;strong&gt;</strong></p>
+<p>Por lo demás, gracias por los halagos :roll: la verdad es que cuando lo estaba escribiendo me decía &quot;que milongas eres, pon la receta y deja de enrollarte&quot;, pero quería ordenar mis ideas :smile: (y tirarme un poco el pisto, todo sea dicho :razz: )</p></div></article></li><li id="li-comment-516"><article id="comment-516" class="comment"><header>Jose<a class="comment-date" href="#comment-516">2008-09-18 18:15:16</a></header><div class="comment-body"><p>Me aburría y me he puesto a ver tu blog a ver si tenías algo interesante. Mu potito y mu currao, ahora que estoy empezando yo en esto del diseño web, me vendrá de maravilla, porque mira que son jodidos los CSS de los cojones.</p></div></article></li><li id="li-comment-515"><article id="comment-515" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-515">2008-09-18 22:02:33</a></header><div class="comment-body"><p>Si, son jodidos y retorcidos, pero bueno, eso le da cierto intríngulis si lo haces por aficción o en dosis pequeñas :grin: me alegro de que te guste el diseño, aunque no es 100% mío :wink: (el theme K2 aporta lo suyo).</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

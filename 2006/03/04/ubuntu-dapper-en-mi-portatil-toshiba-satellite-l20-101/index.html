@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ubuntu Dapper en mi portatil Toshiba Satellite L20 101 · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2006/03/04/ubuntu-dapper-en-mi-portatil-toshiba-satellite-l20-101/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-67"><div class="post-content"><h1 class="title">Ubuntu Dapper en mi portatil Toshiba Satellite L20 101</h1><div class="top-meta"><time datetime="2006-03-04T14:56:00">March 4, 2006 at 14:56</time></div><div class="entry"><p>¡Ole ole ole que por fin ha llegado a mi portatil la Ubuntu Dapper! Así es. Como quedaba menos de un mes para que se convirtiese en la release oficial de Ubuntu, me he tirado al río y he actualizado el temaldre. Tengo que confensar que lo hice inducido por poder probar las Xgl, de lo que hablaré más adelante. Pero ahora me alegro de haberlo hecho sobremanera porque por fin se me han terminado los problemas con la batería. Ya funciona el monitor de batería a la perfección, lo cual es cojonudo. Además el tiempo de arranque ha mejorado notablemente, hay un par de mejoras estéticas y el Firefox 1.5 y el aMSN 0.95 vienen de serie. Y lo que me ha sorprendido gratamente es que la hibernación ¡funciona! Está muy bien y es útil y vacilona ;-). Los pasos que he seguido para instalar son los siguientes:</p>
+<p>1) Cambiar el sources.list por el siguiente
+<code>
+# Automatically generated sources.list
+# http://www.ubuntulinux.nl/source-o-matic
+#
+# If you get errors about missing keys, lookup the key in this file
+# and run these commands (replace KEY with the key number)
+#
+# gpg --keyserver subkeys.pgp.net --recv KEY
+# gpg --export --armor KEY | sudo apt-key add -
+
+# Ubuntu supported packages (packages, GPG key: 437D05B5)
+deb http://es.archive.ubuntu.com/ubuntu dapper main restricted
+deb http://es.archive.ubuntu.com/ubuntu dapper-updates main restricted
+deb http://security.ubuntu.com/ubuntu dapper-security main restricted
+
+# Ubuntu supported packages (sources, GPG key: 437D05B5)
+deb-src http://es.archive.ubuntu.com/ubuntu dapper main restricted
+deb-src http://es.archive.ubuntu.com/ubuntu dapper-updates main restricted
+deb-src http://security.ubuntu.com/ubuntu dapper-security main restricted
+
+# Ubuntu community supported packages (packages, GPG key: 437D05B5)
+deb http://es.archive.ubuntu.com/ubuntu dapper universe multiverse
+deb http://es.archive.ubuntu.com/ubuntu dapper-updates universe multiverse
+deb http://security.ubuntu.com/ubuntu dapper-security universe multiverse
+
+# Ubuntu community supported packages (sources, GPG key: 437D05B5)
+deb-src http://es.archive.ubuntu.com/ubuntu dapper universe multiverse
+deb-src http://es.archive.ubuntu.com/ubuntu dapper-updates universe multiverse
+deb-src http://security.ubuntu.com/ubuntu dapper-security universe multiverse
+</code></p>
+<p>2) Actualizar la distribucion
+<code>
+$ sudo apt-get update ; sudo apt-get dist-upgrade
+$ sudo apt-get -f install ; sudo apt-get dist-upgrade
+</code>
+La segunda linea sólo hace falta si os da algún error de dependencias, cosa que a mi me ocurrio. Este paso es un coñacete porque descarga miles de paquetes, y luego los configura y tal. Dadle tiempo :-)</p>
+<p>3) Al actualizarse, me instala un kernel nuevo (2.6.15-16-686), lo que hace que pierda algunas opciones. La cuestion es editar el /boot/grub/menu.lst y dejar la parte de dicho kernel tal que así:
+<code>
+$ sudo pico /boot/grub/menu.lst
+...
+title           Ubuntu, kernel 2.6.15-16-686
+root            (hd0,1)
+kernel          /boot/vmlinuz-2.6.15-16-686 root=/dev/sda2 ro pci=noacpi
+quiet splashinitrd          /boot/initrd.img-2.6.15-16-686
+savedefault
+boot
+...
+</code></p>
+<p>De esta manera volvemos a desactivar el acpi para pci (y que nadie me pregunte qué significa esto :-P), volviendo a funcionar todo lo de antes (es decir, todo menos la batería), pero además ahora funciona también la batería
+:-D.</p>
+<p>Se nota que todavía es inestable o beta o lo que sea, ya que hay cosas en inglés y cosas en español, pero en general todo tira muy bien. Y lo dicho: he ganado el monitor de la batería y la hibernación. Chachi :-D</p>
+<p>Technorati Tags: <a href="http://technorati.com/tag/ubuntu" rel="noopener noreferrer">ubuntu</a> <a href="http://technorati.com/tag/dapper" rel="noopener noreferrer">dapper</a> <a href="http://technorati.com/tag/toshiba" rel="noopener noreferrer">toshiba</a> <a href="http://technorati.com/tag/L20" rel="noopener noreferrer">L20</a></p></div></div></article><section id="comments"><h2>1 comentarios</h2><ol class="commentlist"><li id="li-comment-35"><article id="comment-35" class="comment"><header><a href="https://deigote.com/" rel="nofollow noopener noreferrer">Deigote</a><a class="comment-date" href="#comment-35">2006-08-17 22:17:48</a> · pingback</header><div class="comment-body"><p>[...] Recientemente he instalado Ubuntu Dapper en mi portatil. La razón de volver a instalarlo en mi portatil es que con la carrera practicamente terminada y con ella mis necesidades de “trasteo” disminuidas (y mis apetencias de “trasteo” también disminuidas debido a que trabajar delante del ordenador tantas horas hace que no me apetezca pasar tantas en mis ratos de ocio), quería hacer una instalación “limpia”, en la que todo funcionase (porque si, GNU/Linux también se “degrada” con el tiempo, aunque para ello se requieroe un intenso trasteo  ). [...]</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

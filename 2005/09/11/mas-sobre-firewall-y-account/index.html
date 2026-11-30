@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mas sobre firewall y account · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2005/09/11/mas-sobre-firewall-y-account/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-15"><div class="post-content"><h1 class="title">Mas sobre firewall y account</h1><div class="top-meta"><time datetime="2005-09-11T11:33:00">September 11, 2005 at 11:33</time></div><div class="entry"><p>Antes de nada, decir que este es un tema que me gusta mucho. Si por casualidad das con este blog y tienes alguna sugerencia, dejame un comentario y no dudaré en intentar tratar el tema que me propongas. ¡Gracias! Dicho esto, completanto el <a href="http://deigote.blogspot.com/2005/09/firewallingaccounting-con-iptables.html" rel="noopener noreferrer"> post anterior sobre iptables </a>, aquí os dejo dos sencillitos scripts que lo complementan. Sirven para ver cómo van las estadísticas en un momento dado. El primero de ellos es como sigue:
+<code>
+#!/bin/bash
+START_TIME=`cat /var/run/firewall.start`
+FINISH_TIME=`cat /proc/uptime | awk &#x27;{print $1}&#x27; | cut -d&#x27;.&#x27; -f 1`
+UPTIME=`expr $FINISH_TIME - $START_TIME`
+INPUT_TRAFFIC=`sudo iptables -L INPUT -v -x | grep \!localnet | awk &#x27;{print $2}&#x27;`
+INPUT_RATE=`expr $INPUT_TRAFFIC / 1024 / $UPTIME`
+OUTPUT_TRAFFIC=`sudo iptables -L OUTPUT -v -x | grep \!localnet | awk &#x27;{print $2}&#x27;`
+OUTPUT_RATE=`expr $OUTPUT_TRAFFIC / 1024 / $UPTIME`
+echo &quot;Input rate: $INPUT_RATE KB/s (`expr $INPUT_TRAFFIC / 1048576` MB)&quot;
+echo &quot;Output rate: $OUTPUT_RATE KB/s (`expr $OUTPUT_TRAFFIC / 1048576` MB)&quot;
+</code>
+Para que funcione tenemos que tener el script del <a href="http://deigote.blogspot.com/2005/09/firewallingaccounting-con-iptables.html" rel="noopener noreferrer"> post anterior sobre iptables </a> arrancado, ya que la información se obtiene a partir de él. Si ponemos este fichero en algún lugar del <i>path</i> (yo lo tengo en <i>$HOME/bin</i>) y le damos permisos de ejecucion (<i>chmod a+x path_al_fichero </i>), (no olvideis hacer <i>rehash</i> en la terminal si usais tcsh), en cualquier momento podremos hacer algo como lo siguiente:</p>
+<p><b>deigote@pielrapida</b>:(Sun-Sep-05 12:11) ~&gt; traffic_rates
+Input rate: 12 KB/s (79 MB)
+Output rate: 5 KB/s (32 MB)</p>
+<p>Y ver cómo van las cosas por la red (siempre que hallamos llamado <i>traffic_rates</i> al script, claro). El otro programa funciona sin necesidad de tener el script del <a href="http://deigote.blogspot.com/2005/09/firewallingaccounting-con-iptables.html" rel="noopener noreferrer"> post anterior sobre iptables </a> arrancado, y es como sigue:
+<code>
+#!/bin/sh
+IP_PUB=`lynx -dump www.cualesmiip.net | grep Tu | awk &#x27;{print $5}&#x27;`
+IP_PRIVS=`ifconfig | grep &quot;inet addr&quot; | cut -f2 -d: | cut -f1 -d&#x27; &#x27;`
+export IP_PUB=$IP_PUB
+export IP_PRIV=$IP_PRIVS
+echo &quot;Public IP&quot;
+echo $IP_PUB
+echo &quot;Private IPs&quot;
+echo $IP_PRIVS
+</code>
+En este caso, y haciendo lo mismo que antes, obtendremos lo siguiente:</p>
+<p><b>deigote@pielrapida</b>:(Sun-Sep-05 12:40) ~&gt; ipfinder
+Public IP
+82.213.243.212
+Private IPs
+192.168.0.4 127.0.0.1</p>
+<p>Siempre es interesante poder conocer nuestra dirección <abbr title="Internet Protocol"> IP </abbr> en un momento dado (aunque hay que tener en cuenta que si estamos detrás de un proxy-cache, dicha dirección <abbr title="Internet Protocol"> IP </abbr> será la del proxy-cache y no la nuestra. Pues esto es todo.</p>
+<p>Una vez más, sólo para <a href="http://www.linux.org" rel="noopener noreferrer">Linux</a> :).</p>
+<p><a href="http://photos1.blogger.com/blogger/7276/1556/1600/linuxinside.gif" rel="noopener noreferrer"><img alt="" src="/media/4d022d3874888749.gif" loading="lazy"></a></p>
+<p>Technorati Tags: <a href="http://technorati.com/tag/firewalling" rel="noopener noreferrer">firewalling</a>, <a href="http://technorati.com/tag/iptables" rel="noopener noreferrer">iptables</a>, <a href="http://technorati.com/tag/firewall" rel="noopener noreferrer">firewall</a></p></div></div></article><section id="comments"><h2>0 comentarios</h2><ol class="commentlist"></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

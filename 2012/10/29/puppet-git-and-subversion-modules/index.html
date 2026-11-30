@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Puppet Git and Subversion modules · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2012/10/29/puppet-git-and-subversion-modules/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-508"><div class="post-content"><h1 class="title">Puppet Git and Subversion modules</h1><div class="top-meta"><time datetime="2012-10-29T15:50:08">October 29, 2012 at 15:50</time></div><div class="entry"><p><span class="info">Note: this is an english version of the post published by <a title="Deigote" href="https://deigote.com/" rel="noopener noreferrer">me</a> on <a title="Mindfood" href="http://mindfood.osoco.es" rel="noopener noreferrer">Mindfood</a> (<a title="OSOCO" href="http://osoco.es" rel="noopener noreferrer">OSOCO</a>&#x27;s blog). Si eres un lector español, quizá prefieras echar un vistazo a <a title="Módulos de Puppet para Git y Subversion" href="http://mindfood.osoco.es/?p=28983430517" rel="noopener noreferrer">la entrada en español</a> :-) .</span></p>
+<h3 id="about-puppet">Puppet</h3>
+<p>So we have been working over the last year with <a title="Puppet" href="http://puppetlabs.com/" rel="noopener noreferrer">puppet</a>, a neat configuration management tool that let&#x27;s you automatize software deployment and configuration using a DSL language (instead of using, for example, non cross platform scripts or any other home-coocked tool). Along this time we have written some OSOCO-agnostic modules that have been published in our <a title="OSOCO&#x27;s Github" href="http://github.com/osoco" rel="noopener noreferrer">Github account</a>, so I thought about giving them some publicity :-D . I&#x27;ll start with two of the most simple, puppet-git and puppet-svn, that allow you to checkout and keep up to date repositories from this two popular SCM.</p>
+<h3>Puppet Git</h3>
+<p>You can find the source code of this module in <a title="Puppet Git module" href="https://github.com/osoco/puppet-git" rel="noopener noreferrer">its Github repo</a>. It allows you to checkout or update git repos into your servers. A typical case of use would be a web server that need a fresh checkout of the webs it serves when it launchs. You can find an usage example in another puppet module of ours, <a title="Puppet AWS Tools module" href="https://github.com/osoco/puppet-aws_tools" rel="noopener noreferrer">puppet aws-tools module</a>:</p>
+<pre class="brush:bash">class my_awesome_puppet_class {
+    include git
+    $path = &quot;/my/existing/aws-tools/path&quot;
+    git::clone { &quot;aws-tools-clone&quot;:
+        url =&gt; &quot;https://github.com/osoco/aws-tools.git&quot;,
+        path =&gt; &quot;$path/aws-tools&quot;,
+        username =&gt; &quot;&quot;,
+        password =&gt; &quot;&quot;,
+    }
+    git::pull { &quot;aws-tools-pull&quot;:
+        path =&gt; &quot;$path/aws-tools&quot;,
+    }
+}
+</pre>
+<p>As you can see, we define both clone and pull operations. They are clever enough to only execute when it makes sense: clone will only execute when the destination doesn&#x27;t exists, and pull only when it does :-) . This will keep our copy of the marvelous <a title="OSOCO aws tools" href="https://github.com/osoco/aws-tools" rel="noopener noreferrer">aws-tools</a> :-D up to date.</p>
+<h3>Puppet Subversion</h3>
+<p>Pretty much the same thing, but using the oldie but goldie Subversion (and for those of you who are wondering - yes, you can use subversion and be cool :cool: ). The source code is also available <a title="Puppet SVN module" href="https://github.com/osoco/puppet-svn" rel="noopener noreferrer">at Github</a>, and it provides basically the same operations. This example shows a server that checkout a website from :</p>
+<pre class="brush:bash">class awesome_website_configuration {
+    include svn
+    $document_root = &quot;/var/www/awesome_website&quot;
+    svn::checkout { &quot;awesome-website-checkout&quot;:
+        username =&gt; &quot;my-readonly-svn-user&quot;,
+        password =&gt; &quot;someSecretPassword&quot;, 
+        url =&gt; &quot;https://svn.somecompany.org/svn/awesome_web/trunk&quot;,
+        path =&gt; $document_root,
+    }
+    svn::update { &quot;awesome-website-update&quot;:
+        username =&gt; &quot;my-readonly-svn-user&quot;,
+        password =&gt; &quot;someSecretPassword&quot;, 
+        path =&gt; $document_root,
+    }
+}
+</pre>
+<p>And that would be all. Probably not the most extraordinary modules out there, but useful :-) .</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/sysadmin/">sysadmin</a> <a rel="tag" href="/tag/devops/">devops</a> <a rel="tag" href="/tag/puppet/">puppet</a> <a rel="tag" href="/tag/subversion/">subversion</a> <a rel="tag" href="/tag/git/">git</a> <a rel="tag" href="/tag/scm/">scm</a> <a rel="tag" href="/tag/module/">module</a> <a rel="tag" href="/tag/github/">github</a></div></div></article><section id="comments"><h2>3 comentarios</h2><ol class="commentlist"><li id="li-comment-22892"><article id="comment-22892" class="comment"><header><a href="http://mindfood.osoco.es/?p=28983430517" rel="nofollow noopener noreferrer">Módulos de Puppet para Git y Subversión | Mindfood</a><a class="comment-date" href="#comment-22892">2012-10-29 17:17:05</a> · pingback</header><div class="comment-body"><p>[...] esta entrada también está publicada en inglés en mi blog. If you are an english reader you may want to check out the english version  [...]</p></div></article></li><li id="li-comment-23450"><article id="comment-23450" class="comment"><header><a href="/2012/11/06/mysql-puppet-module/" rel="nofollow noopener noreferrer">MySQL Puppet module</a><a class="comment-date" href="#comment-23450">2012-11-06 10:36:31</a> · pingback</header><div class="comment-body"><p>[...] on with the Puppet modules that we have published on OSOCO’s Github account, today I’ll describe the Puppet MySQL [...]</p></div></article></li><li id="li-comment-23457"><article id="comment-23457" class="comment"><header><a href="/2012/11/13/grails-puppet-module/" rel="nofollow noopener noreferrer">Grails Puppet module</a><a class="comment-date" href="#comment-23457">2012-11-13 15:31:36</a> · pingback</header><div class="comment-body"><p>[...] Puppet module I wanted to talk about is the Grails puppet module. Same as the other modules for Puppet, is published on OSOCO’s Github account, and is one of the most simple, but one of the most [...]</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>

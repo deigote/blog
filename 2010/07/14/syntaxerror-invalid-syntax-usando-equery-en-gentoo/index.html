@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SyntaxError: invalid syntax usando equery en Gentoo · El blog de Deigote</title><link rel="canonical" href="https://blog.deigote.com/2010/07/14/syntaxerror-invalid-syntax-usando-equery-en-gentoo/"><link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/site.css"><link rel="alternate" type="application/rss+xml" title="El blog de Deigote" href="/feed.xml"><script src="/assets/site.js" defer></script></head><body class="single-post"><a class="skip-link" href="#main">Saltar al contenido</a><div class="wrap wide"><header id="header"><div id="logo"><a href="/">El blog de Deigote</a></div><nav id="navbar" aria-label="Principal"><a href="/about/">Acerca de este blog</a><a href="https://deigote.com/">Acerca de Deigote</a></nav><a class="header-photo" href="/"><img src="/assets/header.jpg" width="1060" height="326" alt="Deigote entre flores en el Hofgarten"></a></header><nav id="secondnav" class="clearfix" aria-label="Etiquetas populares"><span>Popular Tags:</span><ul><li><a href="/tag/programming/">programming</a> (19)</li><li><a href="/tag/grails/">grails</a> (16)</li><li><a href="/tag/groovy/">groovy</a> (15)</li><li><a href="/tag/scripting/">scripting</a> (13)</li><li><a href="/tag/linux/">linux</a> (10)</li><li><a href="/tag/script/">script</a> (10)</li><li><a href="/tag/bash/">bash</a> (9)</li><li><a href="/tag/sysadmin/">sysadmin</a> (7)</li></ul></nav><div id="content"><main id="main"><article class="post clearfix" id="post-490"><div class="post-content"><h1 class="title">SyntaxError: invalid syntax usando equery en Gentoo</h1><div class="top-meta"><time datetime="2010-07-14T12:33:23">July 14, 2010 at 12:33</time></div><div class="entry"><p>Usando Gentoo, me encontré con el siguiente error al lanzar el mandato equery:</p>
+<pre class="brush:bash">$ sudo equery belongs somefile
+  File &quot;/usr/bin/equery&quot;, line 271
+    print pp.path(&quot; /&quot; + c[0])
+           ^
+SyntaxError: invalid syntax
+</pre>
+<p>Tras darle unas vueltas y no encontrar gran cosa en <del>Internet</del> Google :D , acabé pensando que podía tener que ver con el intérprete de python instalado. No estoy seguro de cómo llegué a esa conclusión, pero supongo que ayudaron el hecho de ver que equery está escrito en python, que mi sistema tenía instalados varios intérpretes (concretamente los más actuales de la versión 2 y 3 del mismo), y que otra máquina con Gentoo usaba otro intérprete y no sufría el problema.</p>
+<p>Para resolverlo, lo primero es buscar pistas. Al trabajar con varias versiones, lo normal es que el ejecutable sea un enlace a la versión elegida. Así que fue cuestión de ver a dónde apuntaba dicho enlace y buscar el paquete involucrado.</p>
+<pre class="brush:bash">$ ls -l /usr/bin/python
+lrwxrwxrwx 1 root root 14 jul 14 12:21 /usr/bin/python -&gt; python-wrapper
+$ equery belongs /usr/bin/python-wrapper
+[ Searching for file(s) /usr/bin/python-wrapper in *... ]
+app-admin/eselect-python-20100321 (/usr/bin/python-wrapper)
+$ equery files app-admin/eselect-python
+[ Searching for packages matching app-admin/eselect-python... ]
+* Contents of app-admin/eselect-python-20100321:
+/etc/env.d/python/.keep_app-admin_eselect-python-0
+/usr/bin/python-wrapper
+/usr/share/eselect/modules/python.eselect
+</pre>
+<p>Parece que eselect es la herramienta que usa portage para decidir qué versión se usa cuando un paquete tiene varias instaladas. Por lo que se ve arriba, cada paquete instala sus propios módulos para informar a eselect de qué versiones hay disponibles, etc. A partir de aquí, jugando un poco con el mandato eselect, encontrar la forma de cambiar la versión no es difícil:</p>
+<pre class="brush:bash">$ eselect
+Usage: eselect &lt;global options&gt; &lt;module name&gt; &lt;module options&gt;
+...
+$ eselect python
+Usage: eselect python &lt;action&gt; &lt;options&gt;
+...
+$ eselect python list
+Available Python interpreters:
+  [1]   python2.6
+  [2]   python3.1 *
+$ sudo eselect python set python2.6
+</pre>
+<p>Y, efectivamente, eso resuelve el problema y equery vuelve a funcionar :) .</p></div><div class="tags_list">Tags: <a rel="tag" href="/tag/gentoo/">gentoo</a> <a rel="tag" href="/tag/linux/">linux</a> <a rel="tag" href="/tag/equery/">equery</a> <a rel="tag" href="/tag/eselect/">eselect</a> <a rel="tag" href="/tag/python/">python</a> <a rel="tag" href="/tag/error/">error</a></div></div></article><section id="comments"><h2>1 comentarios</h2><ol class="commentlist"><li id="li-comment-2491"><article id="comment-2491" class="comment"><header><a href="http://ruido-blanco.net/blog/" rel="nofollow noopener noreferrer">YoNoSoyTu</a><a class="comment-date" href="#comment-2491">2010-07-14 19:33:48</a></header><div class="comment-body"><p>Efectivamente: http://docs.python.org/release/3.0.1/whatsnew/3.0.html#print-is-a-function</p></div></article></li></ol><p class="readonly">Se conservan los comentarios originales. No se admiten nuevos comentarios.</p></section></main></div><div class="clear"></div></div></body></html>
